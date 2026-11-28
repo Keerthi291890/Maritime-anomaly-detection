@@ -1,0 +1,59 @@
+{
+  "created_utc": "2026-11-28T08:33:57+00:00",
+  "study_window": [
+    "2025-01-01",
+    "2025-12-31"
+  ],
+  "unit_of_analysis": "vessel (whole study window)",
+  "ais_representation": "vessel-day-cell presence on a 0.1 degree grid; not position messages",
+  "dedup_policy": "rows sharing vessel/day/lat/lon are collapsed keeping the maximum hours",
+  "modality_assumption": "Model D 'contextual' = loitering, fishing, encounter, region context and interactions; Model B 'AIS gaps' = GFW gap events plus gaps derived from missing AIS dates.",
+  "constant_features_removed": [],
+  "metadata_columns_not_for_modelling": [
+    "primary_region",
+    "flag",
+    "gear_type",
+    "vessel_type",
+    "ship_name",
+    "mmsi"
+  ],
+  "excluded_source_fields": {
+    "ais.detections": "100% null in the AIS data.",
+    "ais.entry_timestamp / exit_timestamp": "Constant per vessel; equal to first/last observed date inside the queried chunk (verified on Argentina chunk 1). A chunk artefact, not behaviour.",
+    "ais.first_transmission_date / last_transmission_date": "Vessel-registry metadata; last transmission is after the observation date in 100% of rows (up to 2026-09). Future information = leakage risk.",
+    "gap.intentional_disabling": "True for all 1,904 gap events (pull is pre-filtered by GFW); zero information.",
+    "fishing/encounter.potential_risk": "GFW's own flag (True for ~0.1% / 0%); not ground truth, not a label.",
+    "sar_ais_matches.distance_km == -1": "Sentinel for unmatched rows; masked, never averaged.",
+    "regions.fao / rfmo / eez ids": "Properties of location (region-specific), not behaviour."
+  },
+  "stats": {
+    "ais_rows_input": 2342734,
+    "ais_rows_dropped_invalid": 0,
+    "ais_rows_null_hours": 0,
+    "ais_conflicting_hours_groups": 2394,
+    "ais_rows_after_dedup": 2339366,
+    "ais_vessel_days_over_24h": 0,
+    "gap_events_input": 1904,
+    "gap_events_in_window": 1904,
+    "gap_event_vessels_not_in_ais": 107,
+    "loiter_events_input": 47565,
+    "loiter_events_in_window": 47565,
+    "loiter_event_vessels_not_in_ais": 108,
+    "fishing_events_input": 93650,
+    "fishing_events_in_window": 93650,
+    "fishing_event_vessels_not_in_ais": 5,
+    "encounter_events_input": 304,
+    "encounter_events_in_window": 304,
+    "encounter_event_vessels_not_in_ais": 0,
+    "sar_rows_input": 132737,
+    "sar_unmatched_same_id_vessels": 200,
+    "sar_unmatched_same_id_vessels_not_in_ais": 119,
+    "vessel_count": 17133
+  },
+  "ablation_feature_counts": {
+    "A": 12,
+    "B": 26,
+    "C": 33,
+    "D": 61
+  }
+}
