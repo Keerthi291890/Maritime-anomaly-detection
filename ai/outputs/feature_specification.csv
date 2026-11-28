@@ -1,0 +1,62 @@
+name,group,source,formula,missing,note
+ais_active_days,ais,ais_presence,count of distinct dates with >=1 presence row,n/a,Exposure measure.
+ais_unique_cells,ais,ais_presence,count of distinct h3_cell,n/a,Spatial footprint.
+ais_total_hours,ais,ais_presence,sum of hours after de-duplication,null hours count as 0,hours = hours present in the cell that day (daily sum <= 24 verified).
+ais_mean_hours_per_day,ais,ais_presence,ais_total_hours / ais_active_days,n/a,
+ais_max_hours_per_day,ais,ais_presence,max over days of daily hour sum,n/a,
+ais_cells_per_day_mean,ais,ais_presence,mean over days of distinct cells that day,n/a,Movement within a day.
+ais_cells_per_day_max,ais,ais_presence,max over days of distinct cells that day,n/a,
+ais_top_cell_hours_share,ais,ais_presence,hours in vessel's most-used cell / ais_total_hours,NaN when not computable (model stage must impute),"High = stationary, low = wide-ranging."
+ais_cell_change_rate,ais,ais_presence,dominant-cell changes between consecutive calendar days / number of such day pairs,NaN when not computable (model stage must impute) (no consecutive days),"Dominant cell = cell with most hours that day. Resolution is 0.1 deg, so small moves are invisible."
+ais_daily_extent_km_mean,ais,ais_presence,mean over days of bounding-box diagonal (km) of that day's cells,n/a,"Approximation: 111.195 km/deg, longitude scaled by cos(mean lat)."
+ais_daily_extent_km_max,ais,ais_presence,max over days of the same extent,n/a,
+ais_region_count,ais,ais_presence,count of distinct study regions with presence rows,n/a,Regions are the 4 pulled EEZs only.
+ais_span_days,ais_date_gap,ais_presence,(last date - first date) + 1,n/a,
+ais_coverage_ratio,ais_date_gap,ais_presence,ais_active_days / ais_span_days,n/a,LIMITATION: a vessel leaving the pulled EEZs also has missing days; not proof of AIS switch-off.
+ais_max_date_gap_days,ais_date_gap,ais_presence,max missing days between consecutive observed dates,0 for single-day vessels,Same limitation.
+ais_date_gap_interval_count,ais_date_gap,ais_presence,number of consecutive observed-date pairs more than 1 day apart,0 for single-day vessels,Same limitation.
+gap_event_count,gap,gap_events,distinct gap events overlapping the study window,0 when vessel has no such records,"Only 1,904 events overall: sparse."
+gap_events_per_active_day,gap,gap_events,gap_event_count / ais_active_days,0 when vessel has no such records,Controls for exposure.
+gap_duration_hours_sum,gap,gap_events,sum of gap.duration_hours,NaN when not computable (model stage must impute),"Heavy tail (max 28,721 h); transform before modelling. Events can start before the window."
+gap_duration_hours_max,gap,gap_events,max gap.duration_hours,NaN when not computable (model stage must impute),
+gap_distance_km_mean,gap,gap_events,mean gap.distance_km (off to on position),NaN when not computable (model stage must impute),Stored as string in source; coerced.
+gap_distance_km_max,gap,gap_events,max gap.distance_km,NaN when not computable (model stage must impute),
+gap_implied_speed_knots_mean,gap,gap_events,mean gap.implied_speed_knots,NaN when not computable (model stage must impute),Computed by GFW from off/on positions.
+gap_implied_speed_knots_max,gap,gap_events,max gap.implied_speed_knots,NaN when not computable (model stage must impute),
+gap_sat_reception_mean,gap,gap_events,mean gap.positions_per_day_sat_reception,NaN when not computable (model stage must impute),Reception quality: low values make a gap more benign.
+gap_max_dist_from_shore_km,gap,gap_events,"max over events of max(start,end distance from shore)",NaN when not computable (model stage must impute),From events.distances.
+sar_same_id_record_count,sar,sar_ais_matches,distinct SAR records matched to the vessel by same_vessel_id,0 when vessel has no such records,SAR ID comes from GFW's own correlation; not independent evidence.
+sar_same_id_distance_km_max,sar,sar_ais_matches,max distance_km over same_vessel_id matches,NaN when not computable (model stage must impute),Median is 0 (same grid cell); only large values are informative.
+sar_same_id_distance_km_mean,sar,sar_ais_matches,mean distance_km over same_vessel_id matches,NaN when not computable (model stage must impute),
+sar_unmatched_same_id_count,sar,sar_ais_matches,distinct SAR records carrying this vessel ID with no AIS record that day,0 when vessel has no such records,SAR saw the vessel but it had no AIS presence that day (397 such records overall).
+sar_spatial_candidate_record_count,sar,sar_ais_matches,distinct SAR records for which the vessel was a spatiotemporal candidate (<=25 km),0 when vessel has no such records,Candidate only: mean 47 candidates per SAR record. Crowding-sensitive.
+sar_spatial_weighted_count,sar,sar_ais_matches,sum over those SAR records of 1 / (number of candidate vessels),0 when vessel has no such records,Ambiguity-weighted attribution.
+sar_spatial_distance_km_mean,sar,sar_ais_matches,mean distance_km over spatiotemporal candidates,NaN when not computable (model stage must impute),
+loiter_event_count,loitering,loitering_events,distinct loitering events overlapping window,0 when vessel has no such records,95% of Argentina loitering is by fishing vessels: routine for some gear. Interpret relative to gear_type.
+loiter_events_per_active_day,loitering,loitering_events,loiter_event_count / ais_active_days,0 when vessel has no such records,
+loiter_time_hours_sum,loitering,loitering_events,sum of loitering.total_time_hours,NaN when not computable (model stage must impute),
+loiter_time_hours_max,loitering,loitering_events,max of loitering.total_time_hours,NaN when not computable (model stage must impute),
+loiter_distance_km_mean,loitering,loitering_events,mean loitering.total_distance_km,NaN when not computable (model stage must impute),
+loiter_speed_knots_mean,loitering,loitering_events,mean loitering.average_speed_knots,NaN when not computable (model stage must impute),
+loiter_dist_shore_km_mean,loitering,loitering_events,mean loitering.average_distance_from_shore_km,NaN when not computable (model stage must impute),
+loiter_dist_shore_km_max,loitering,loitering_events,max loitering.average_distance_from_shore_km,NaN when not computable (model stage must impute),
+fishing_event_count,fishing,fishing_events,distinct fishing events overlapping window,0 when vessel has no such records,Normal behaviour for fishing vessels; context only.
+fishing_events_per_active_day,fishing,fishing_events,fishing_event_count / ais_active_days,0 when vessel has no such records,
+fishing_distance_km_mean,fishing,fishing_events,mean fishing.total_distance_km,NaN when not computable (model stage must impute),
+fishing_distance_km_max,fishing,fishing_events,max fishing.total_distance_km,NaN when not computable (model stage must impute),
+fishing_speed_knots_mean,fishing,fishing_events,mean fishing.average_speed_knots,NaN when not computable (model stage must impute),
+fishing_speed_knots_max,fishing,fishing_events,max fishing.average_speed_knots,NaN when not computable (model stage must impute),
+encounter_event_count,encounter,encounter_events,"distinct PHYSICAL encounters (reciprocal records merged by sorted vessel pair + start + end), either participant role",0 when vessel has no such records,304 records = 152 physical encounters (verified).
+encounter_events_per_active_day,encounter,encounter_events,encounter_event_count / ais_active_days,0 when vessel has no such records,
+encounter_median_distance_km_mean,encounter,encounter_events,mean encounter.median_distance_kilometers,NaN when not computable (model stage must impute),
+encounter_median_speed_knots_mean,encounter,encounter_events,mean encounter.median_speed_knots,NaN when not computable (model stage must impute),
+context_mpa_event_count,region_context,all four event types,distinct events with a non-empty regions.mpa list,0 when vessel has no such records,"Counts events, not distinct area IDs."
+context_mpa_no_take_event_count,region_context,all four event types,distinct events with non-empty mpa_no_take or mpa_no_take_partial,0 when vessel has no such records,Nearly always 0; removed automatically if constant.
+context_eez12nm_event_count,region_context,all four event types,distinct events with non-empty regions.eez_12_nm,0 when vessel has no such records,
+context_high_seas_event_count,region_context,all four event types,distinct events with non-empty regions.high_seas,0 when vessel has no such records,Very rare (10 fishing events in a 10k sample).
+interaction_gap_x_loiter,interaction,derived,1 if gap_event_count>0 and loiter_event_count>0,n/a,"Same-vessel co-occurrence over the year, not simultaneity."
+interaction_gap_x_sar_same_id,interaction,derived,1 if gap_event_count>0 and sar_same_id_record_count>0,n/a,
+interaction_loiter_x_sar_same_id,interaction,derived,1 if loiter_event_count>0 and sar_same_id_record_count>0,n/a,
+interaction_sar_during_gap_count,interaction,sar_ais_matches + gap_events,distinct SAR records carrying the vessel ID dated inside one of its gap events (inclusive UTC dates),0 when vessel has no such records,Time-aware. 19 vessel-days overall in raw data: very sparse.
+interaction_sar_during_loiter_count,interaction,sar_ais_matches + loitering_events,"same, for loitering events",0 when vessel has no such records,"1,254 vessel-days overall in raw data."
+interaction_evidence_type_count,interaction,derived,"number of present evidence types among: gap, loitering, encounter, SAR same-ID match, SAR unmatched same-ID",n/a,Fishing excluded on purpose (routine behaviour).

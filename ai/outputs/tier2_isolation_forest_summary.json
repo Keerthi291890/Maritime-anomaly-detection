@@ -1,0 +1,70 @@
+{
+  "A": {
+    "feature_count": 12,
+    "vessel_count": 17133,
+    "flagged_count": 4114,
+    "top_10_vessel_ids": [
+      "86be8bd96-692d-c5e3-5cf8-ec0c07987e0a",
+      "0f1cedba5-5d07-078e-8be6-2cd959596e99",
+      "689e79916-69d9-8c61-ac58-c321b6bc61e3",
+      "767555153-3fa2-cd80-7ba2-917e3de4cea5",
+      "8ef85f423-39e1-0e01-e25d-dc57b2be3a8f",
+      "e6e544500-0874-e769-bdd5-e35d2744dcc1",
+      "c846650a3-3cf2-ad73-ec1a-8dd63f0c6594",
+      "756a02834-4acc-8853-35ce-783db08b35d2",
+      "17aeb83bf-f41e-09a6-93ac-e84c0897a7eb",
+      "05e925ed5-5b41-4afa-67da-0272bce81f08"
+    ]
+  },
+  "B": {
+    "feature_count": 26,
+    "vessel_count": 17133,
+    "flagged_count": 1956,
+    "top_10_vessel_ids": [
+      "5b5b866c7-7ad2-b262-9a6b-42b41b987a3e",
+      "097f21fdd-d079-f0a2-922b-0b4546058377",
+      "1bcf3354c-cc83-92e8-9709-e2234c1c9241",
+      "bfcee7025-57c1-532f-90cf-daf7084f59d0",
+      "fa02e57eb-b263-6d08-7f5a-905cbe0949fa",
+      "e897a592c-c844-0ce3-4f3a-d0788843002e",
+      "9bd51b3d6-6b12-f6d2-4b08-e283cf987768",
+      "23acf9679-9595-5a78-ee6f-f43b7077b517",
+      "f2d46ef5b-bf1d-107a-061f-3e3b93f6c9b9",
+      "92ee6aafb-b140-6e4b-69c4-dd08f4c761ef"
+    ]
+  },
+  "C": {
+    "feature_count": 33,
+    "vessel_count": 17133,
+    "flagged_count": 1295,
+    "top_10_vessel_ids": [
+      "ba03beac8-8895-0f82-ae9c-d73f39aee282",
+      "9bd51b3d6-6b12-f6d2-4b08-e283cf987768",
+      "5b5b866c7-7ad2-b262-9a6b-42b41b987a3e",
+      "9eab37595-5bf1-471e-2e38-c070ebb00a7a",
+      "b1bd36255-55a5-5dd9-612b-c58ac86e5d3f",
+      "788c3f4be-e2e5-f51a-25ef-7edfec1c78c9",
+      "f145c30f8-88be-9c7b-bb7c-c3579794c259",
+      "cf047145d-de90-e20f-a856-52d1afc9ff9b",
+      "152ddc3d6-6db7-804a-6832-ec3d4b75d931",
+      "f06db6778-82fe-0a5f-259b-8c47173a98d2"
+    ]
+  },
+  "D": {
+    "feature_count": 61,
+    "vessel_count": 17133,
+    "flagged_count": 1201,
+    "top_10_vessel_ids": [
+      "ba03beac8-8895-0f82-ae9c-d73f39aee282",
+      "788c3f4be-e2e5-f51a-25ef-7edfec1c78c9",
+      "f145c30f8-88be-9c7b-bb7c-c3579794c259",
+      "b1bd36255-55a5-5dd9-612b-c58ac86e5d3f",
+      "731474e0e-eab8-ebf3-4bab-8c0d1bd52cc5",
+      "e0de330e1-17d1-a6f5-01f1-3b2dad5226de",
+      "94582fbf5-566c-b2df-1305-41461949f423",
+      "39dadcd88-8187-1022-ad9f-ffdd279379f8",
+      "402c2db46-6bf5-0000-4e19-1363ec5a178e",
+      "94e7d92a8-83b3-cfaa-e309-2c4019997075"
+    ]
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "model_family": "tabular_autoencoder",
+  "score_definition": "out-of-fold mean squared reconstruction error",
+  "interpretation": "Higher scores indicate poorer reconstruction relative to the training-fold feature distribution; scores are not probabilities or ground-truth anomaly labels.",
+  "n_vessels": 17133,
+  "n_splits": 5,
+  "hidden_layer_sizes": [
+    32,
+    8,
+    32
+  ],
+  "max_iter": 1000,
+  "random_state": 42,
+  "top_fraction_label": 0.05,
+  "models": {
+    "A": {
+      "registered_feature_count": 12,
+      "fold_feature_counts": [
+        12,
+        12,
+        12,
+        12,
+        12
+      ],
+      "vessels_scored": 17133,
+      "top_5_percent_count": 857,
+      "score_min": 4.620693928221916e-05,
+      "score_median": 0.0014151810592011316,
+      "score_mean": 0.003304983182711013,
+      "score_max": 0.21117230058492473
+    },
+    "B": {
+      "registered_feature_count": 26,
+      "fold_feature_counts": [
+        26,
+        26,
+        26,
+        26,
+        26
+      ],
+      "vessels_scored": 17133,
+      "top_5_percent_count": 857,
+      "score_min": 9.545807402079075e-05,
+      "score_median": 0.005687098307137061,
+      "score_mean": 0.021890052152681617,
+      "score_max": 3.3371396156457753
+    },
+    "C": {
+      "registered_feature_count": 33,
+      "fold_feature_counts": [
+        33,
+        33,
+        33,
+        33,
+        33
+      ],
+      "vessels_scored": 17133,
+      "top_5_percent_count": 857,
+      "score_min": 0.0004086180423419619,
+      "score_median": 0.013531311800210406,
+      "score_mean": 0.046774509998358554,
+      "score_max": 9.279345038565666
+    },
+    "D": {
+      "registered_feature_count": 61,
+      "fold_feature_counts": [
+        61,
+        61,
+        61,
+        61,
+        61
+      ],
+      "vessels_scored": 17133,
+      "top_5_percent_count": 857,
+      "score_min": 0.001651347353330776,
+      "score_median": 0.05533772419506219,
+      "score_mean": 0.26243783058702835,
+      "score_max": 9.500648266905687
+    }
+  },
+  "total_result_rows": 68532,
+  "output_columns": [
+    "vessel_id",
+    "model",
+    "anomaly_score",
+    "rank",
+    "anomaly_label",
+    "autoencoder_flag"
+  ]
+}

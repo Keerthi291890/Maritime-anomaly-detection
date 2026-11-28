@@ -22,9 +22,9 @@ The implementation uses a hybrid parallel programming approach combining:
 - **MPI (Message Passing Interface):** distributes regional processing across multiple processes.
 - **OpenMP:** parallelizes matching operations within each MPI process.
 
-The final output is a structured, integrated dataset intended for downstream maritime behavioral anomaly detection.
+The final output is a structured, integrated dataset used by the project's multimodal behavioral anomaly-analysis pipeline.
 
-**Project scope:** This repository covers data auditing, normalization, preparation, HPC-based SAR–AIS matching, result integration, and validation. Machine-learning model development is a separate downstream responsibility.
+**Project scope:** The repository combines data auditing, normalization, preparation, hybrid HPC-based SAR–AIS matching, result integration, feature engineering, rule-based screening, machine-learning anomaly ranking, modality ablation, and case-study analysis. The data-processing and AI components are documented separately below.
 
 ---
 
@@ -463,9 +463,9 @@ The following points should be considered when using the datasets.
 
 ---
 
-### 9. Handover Instructions for Downstream Model Development
+### 9. Handover Between Data Processing and AI Components
 
-The final integrated datasets are intended for use by the downstream anomaly-detection development team.
+The final integrated datasets provide the data-processing outputs used by the AI component.
 
 Recommended starting points:
 
@@ -476,13 +476,151 @@ Recommended starting points:
 - Join `match_event_links.parquet` when contextual event information is needed.
 - Use `event_enrichment_summary.csv` for event-level descriptive summaries.
 
-The downstream team should independently decide how to handle unmatched observations, multiple candidate associations, event duplication, missing vessel identifiers, and other data-quality considerations.
+The AI feature-engineering stage uses the available AIS vessel-presence and GFW-derived event/SAR context tables. It does not reinterpret unmatched observations or event associations as ground-truth anomaly labels.
 
-No anomaly labels or verified illegal-fishing labels are supplied by this data-preparation pipeline.
+No verified illegal-fishing labels are supplied by the data-processing pipeline.
 
 ---
 
-### 10. Software and Technical Environment
+### 10. Person B: Feature Engineering and AI-Based Behavioral Anomaly Analysis
+
+Person B implemented the AI analysis component using the vessel-level data and contextual event information prepared by Person A.
+
+#### 10.1 Feature engineering
+
+The feature-engineering pipeline creates a vessel-level feature table from AIS vessel-presence, AIS gap, loitering, fishing, encounter, and SAR-related information.
+
+The resulting table contains 17,133 vessels and 68 columns, including identifiers and metadata. The model feature groups are:
+
+| Modality model | Feature groups | Number of model features |
+|---|---|---:|
+| A | AIS vessel-presence features | 12 |
+| B | AIS vessel-presence + gap features | 26 |
+| C | AIS vessel-presence + gaps + SAR features | 33 |
+| D | AIS vessel-presence + gaps + SAR + interaction/context features | 61 |
+
+The source AIS data represent vessel presence on a vessel-day-cell basis. They do not provide continuous vessel trajectories for this implementation. Therefore, Model A is described as AIS vessel-presence features rather than continuous trajectory analysis.
+
+The GFW event fields are algorithmic estimates and contextual inputs. They are not treated as verified anomaly labels. Future-leaking transmission-date fields are excluded, and unmatched SAR sentinel values are masked rather than treated as real measurements.
+
+#### 10.2 Tier 1 — deterministic rule baseline
+
+Four deterministic screening rules are implemented:
+
+- Prolonged GFW gap: a gap event exists and the maximum gap duration is at least 72 hours.
+- Extended loitering: a loitering event exists and the maximum loitering duration is at least 72 hours.
+- Gap and loitering co-presence: both indicators occur within the study window. This is annual co-occurrence, not proof that they occurred simultaneously.
+- SAR during event: SAR-related evidence is recorded during a gap or loitering event according to the available event associations.
+
+The 72-hour threshold is a provisional operational threshold, not a scientifically validated decision boundary. Rule outputs are screening categories (`no_rule_triggered`, `single_indicator`, and `multiple_indicators`), not probabilities or legal classifications.
+
+#### 10.3 Tier 2 — Isolation Forest
+
+Four separate Isolation Forest models are trained using the A, B, C, and D feature groups.
+
+| Configuration | Value |
+|---|---|
+| Estimators | 300 |
+| Contamination | `auto` |
+| Random state | 42 |
+| Parallel jobs | -1 |
+
+The anomaly score is derived from the negative Isolation Forest score, so higher values indicate more unusual observations relative to the fitted model. Scores from different modality models are not calibrated to a common scale; comparisons use ranks and appropriate overlap analyses rather than treating raw scores as directly comparable.
+
+The number of flagged vessels differs by modality because the model's automatic threshold is data-dependent. These flags are model outputs, not ground-truth classifications.
+
+#### 10.4 Tier 3 — tabular Autoencoder
+
+The proposal initially specified a small GRU sequence model. The implemented Tier 3 was changed, with team agreement, to a tabular Autoencoder because the available feature representation is vessel-level tabular data rather than a continuous time-ordered trajectory sequence.
+
+The Autoencoder is implemented using an `MLPRegressor` trained to reconstruct its input features. The architecture uses hidden layers `(32, 8, 32)`, with standardization, median imputation, and clipping. Five-fold out-of-fold scoring is used so each vessel is scored by a model that did not train on that vessel.
+
+The reconstruction mean squared error is used as the anomaly score. A higher reconstruction error indicates poorer reconstruction relative to the training-fold distribution; it is not an anomaly probability. The top 5% is used as a descriptive review shortlist, not as a validated classification threshold.
+
+**The implemented Tier 3 is a tabular Autoencoder, not a GRU.**
+
+#### 10.5 A–D modality ablation
+
+The four feature groups are evaluated separately to examine how adding information changes anomaly rankings:
+
+| Model | Inputs | Analysis question |
+|---|---|---|
+| A | AIS vessel-presence | What ranking is produced from AIS presence features alone? |
+| B | AIS vessel-presence + gaps | How do gap indicators change the ranking? |
+| C | AIS vessel-presence + gaps + SAR | How does SAR-related context change the ranking? |
+| D | AIS vessel-presence + gaps + SAR + interactions/context | How do additional behavioral and contextual features change the ranking? |
+
+The ablation compares rank correlations and top-5% candidate overlap. For Isolation Forest, the A–D Spearman rank correlation is 0.704947 and the top-5% overlap is 26 of 857 candidates. For the Autoencoder, the A–D Spearman rank correlation is 0.375561 and the top-5% overlap is 144 of 857 candidates.
+
+These results show that the feature groups change candidate ordering. They do not establish that Model D is more accurate or superior, because the GFW case-study data do not contain verified anomaly labels.
+
+#### 10.6 Rule–ML consistency and case-study inspection
+
+Rule–ML consistency is examined by comparing Tier 1 screening categories with the model-specific Isolation Forest and Autoencoder flags.
+
+For Model D, 380 of 406 vessels in the Tier 1 `multiple_indicators` group are also flagged by Isolation Forest (93.60%). For the Autoencoder, 260 of 406 are flagged (64.04%). This is consistency analysis, not independent validation: the rules and models use overlapping engineered features.
+
+A Model D case-study file contains 20 illustrative candidates: the top 10 Isolation Forest results and top 10 Autoencoder results. The records include ranks, scores, Tier 1 screening evidence, and selected gap, loitering, SAR, fishing, and encounter context. These examples are for qualitative inspection and are not a representative sample or confirmed illegal-activity cases.
+
+#### 10.7 Consolidated AI output
+
+The AI outputs are consolidated into:
+
+`ai/outputs/ai_vessel_anomaly_results.parquet`
+
+The consolidated table contains 68,532 vessel-model rows: 17,133 vessels for each of the four models (A, B, C, and D). It combines the feature table, Tier 1 results, Tier 2 Isolation Forest results, and Tier 3 Autoencoder results.
+
+Additional analysis artifacts include:
+
+- `ai/outputs/ablation_modality_comparison.csv`
+- `ai/outputs/ablation_algorithm_agreement.csv`
+- `ai/outputs/ablation_feature_counts.csv`
+- `ai/outputs/rule_ml_consistency.csv`
+- `ai/outputs/model_d_case_studies.csv`
+- `ai/outputs/plots/`
+
+The AI test suite completed with 22 passing tests in the reported run.
+
+---
+
+### 11. Evaluation Strategy and Benchmark Status
+
+The proposal defines two separate evaluation tracks. They must not be combined.
+
+#### 11.1 Controlled labelled benchmark
+
+The planned controlled benchmark requires a compatible labelled anomaly dataset, such as the DTU Danish AIS anomaly dataset or Sandia HawaiiCoast, and metrics including Precision, Recall, F1, PR-AUC, and Precision@K.
+
+A compatible labelled benchmark dataset was not present in the supplied project data used for this implementation. Therefore, the controlled labelled benchmark was not completed and these classification metrics are not reported. GFW-derived rules or model predictions are not substituted for ground-truth labels.
+
+#### 11.2 Real-world GFW case study
+
+The implemented AI analysis uses the available GFW AIS vessel-presence, SAR, and event/context data as an unlabelled case study. Its evaluation consists of anomaly ranking, A–D ranking/overlap comparisons, rule–ML consistency analysis, and qualitative inspection of selected Model D candidates.
+
+No accuracy claim is made on the GFW case-study data.
+
+---
+
+### 12. Scientific Limitations and Interpretation
+
+The following limitations apply to the AI outputs as well as the data-processing outputs:
+
+1. **No ground truth:** GFW gap, loitering, fishing, encounter, and SAR-derived event information are not verified illegal-fishing or anomaly labels.
+2. **No legal determination:** Outputs are behavioral anomaly rankings and investigation candidates for review, not determinations of illegal activity.
+3. **AIS representation:** The available AIS input is vessel-presence data aggregated by vessel, day, and spatial cell. Continuous trajectories, route deviation, and trajectory-derived speed are not implemented.
+4. **Event timing:** Gap and loitering co-presence is measured over the study window and does not establish simultaneity.
+5. **SAR association:** Same-ID associations are derived from the available GFW correlation and are not independent confirmation. Spatial candidates within 25 km are candidate associations and may be affected by local vessel density.
+6. **Feature interpretation:** Loitering and fishing patterns can be normal for some vessel types and gear. Contextual features should not be interpreted in isolation.
+7. **Model scores:** Isolation Forest and Autoencoder scores are model-specific anomaly-ranking values, not probabilities. Raw scores across models are not directly comparable.
+8. **Ablation interpretation:** Changes in rankings and top-candidate overlap describe sensitivity to feature groups; they do not prove predictive improvement without labelled evaluation.
+9. **Rule–ML consistency:** Agreement is not independent validation because the rules and models use overlapping engineered information.
+10. **Case studies:** The 20 extracted Model D candidates are illustrative examples, not a representative sample or confirmed cases.
+
+Approved interpretation is **behavioral anomaly**, **investigation candidate**, or **flagged for review**. The project does not claim to detect or confirm illegal fishing or IUU activity.
+
+---
+
+### 13. Software and Technical Environment
 
 The completed pipeline was developed and executed using:
 
@@ -502,7 +640,7 @@ The project uses Python for data processing and integration, and C with MPI and 
 
 ---
 
-### 11. Reproducibility and Data Preservation
+### 14. Reproducibility and Data Preservation
 
 The completed outputs are the validated handover artifacts.
 
@@ -542,3 +680,10 @@ A validated multimodal maritime dataset has been prepared by integrating AIS ves
 The core SAR–AIS matching operation was executed using a hybrid MPI + OpenMP implementation. The resulting datasets passed all independent validation checks and are ready for downstream behavioral anomaly-detection research.
 
 **End of README.**
+
+### 15. Overall Project Status
+
+The repository documents the implemented data/HPC and AI components. Person A's data pipeline includes raw-data auditing, normalization, validation, hybrid MPI + OpenMP SAR–AIS matching, result integration, and event enrichment. Person B's AI component includes feature engineering, Tier 1 rules, Tier 2 Isolation Forest, Tier 3 tabular Autoencoder, A–D modality ablation, rule–ML consistency, case-study extraction, consolidated outputs, and visualizations.
+
+The controlled labelled benchmark remains uncompleted because a compatible labelled benchmark dataset was not available in the supplied project data. The proposal's PySpark/EMR scalability study and Person C's cloud/application deployment should be reported according to their separately verified implementation status; this README does not claim those components are complete merely because they appear in the proposal.
+

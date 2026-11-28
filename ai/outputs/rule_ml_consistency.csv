@@ -1,0 +1,25 @@
+model,method,tier1_level,vessels,ml_flagged,ml_flagged_pct,top_5_percent_count,top_5_percent_pct
+A,Isolation Forest,no_rule_triggered,16047,3633,22.64,839,5.23
+A,Isolation Forest,single_indicator,680,281,41.32,10,1.47
+A,Isolation Forest,multiple_indicators,406,200,49.26,8,1.97
+A,Autoencoder,no_rule_triggered,16047,697,4.34,697,4.34
+A,Autoencoder,single_indicator,680,95,13.97,95,13.97
+A,Autoencoder,multiple_indicators,406,65,16.01,65,16.01
+B,Isolation Forest,no_rule_triggered,16047,1373,8.56,300,1.87
+B,Isolation Forest,single_indicator,680,248,36.47,232,34.12
+B,Isolation Forest,multiple_indicators,406,335,82.51,325,80.05
+B,Autoencoder,no_rule_triggered,16047,287,1.79,287,1.79
+B,Autoencoder,single_indicator,680,236,34.71,236,34.71
+B,Autoencoder,multiple_indicators,406,334,82.27,334,82.27
+C,Isolation Forest,no_rule_triggered,16047,605,3.77,285,1.78
+C,Isolation Forest,single_indicator,680,341,50.15,256,37.65
+C,Isolation Forest,multiple_indicators,406,349,85.96,316,77.83
+C,Autoencoder,no_rule_triggered,16047,343,2.14,343,2.14
+C,Autoencoder,single_indicator,680,213,31.32,213,31.32
+C,Autoencoder,multiple_indicators,406,301,74.14,301,74.14
+D,Isolation Forest,no_rule_triggered,16047,381,2.37,174,1.08
+D,Isolation Forest,single_indicator,680,440,64.71,355,52.21
+D,Isolation Forest,multiple_indicators,406,380,93.6,328,80.79
+D,Autoencoder,no_rule_triggered,16047,344,2.14,344,2.14
+D,Autoencoder,single_indicator,680,253,37.21,253,37.21
+D,Autoencoder,multiple_indicators,406,260,64.04,260,64.04
