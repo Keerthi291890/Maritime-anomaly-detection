@@ -681,6 +681,190 @@ The core SAR–AIS matching operation was executed using a hybrid MPI + OpenMP i
 
 **End of README.**
 
+### 15. Person C: Cloud/HPC Integration and Application Deployment
+
+Person C implemented the cloud integration and application layer for the validated HPC and AI outputs.
+
+#### 15.1 AWS architecture
+
+The cloud deployment uses AWS S3 for reproducible artifact storage and an EC2 instance for executing and exposing the application components.
+
+The deployment architecture is:
+
+```text
+Validated HPC / AI outputs
+          |
+          v
+     AWS S3 bucket
+          |
+    +-----+----------------+
+    |                      |
+    v                      v
+ EC2 HPC environment    Application data
+    |                      |
+    |                +-----+------+
+    |                |            |
+    v                v            v
+Stage 4         FastAPI       Streamlit
+MPI + OpenMP       API         dashboard
+    |                |            |
+    +----------------+------------+
+                     |
+                     v
+             Vessel-level results
+             + AIS-presence cells
+             + validation coverage
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+The S3 bucket stores the validated processing outputs, AI outputs, dashboard data, benchmark artifacts, and final cloud-validation evidence.
+
+The EC2 environment was configured with OpenMPI, the required C build tools, Python, and the application virtual environment.
+#### 15.2 Cloud reproducibility of Stage 4
+The validated Stage 4 output was executed again in the EC2 environment using the hybrid MPI + OpenMP implementation.
+
+The cloud result was independently compared against the reference output.
+Validation	Result
+Reference rows	132,737
+Cloud rows	132,737
+Comparison	IDENTICAL
+
+
+The comparison produced:
+reference rows: 132,737 | new rows: 132,737
+RESULT: IDENTICAL
+
+This establishes cloud reproducibility of the Stage 4 output for the tested dataset and configuration.
+#### 15.3 AWS benchmark
+A constrained cloud benchmark was executed on an AWS c7i-flex.large EC2 instance with 2 vCPUs.
+
+Five runs were performed for each OpenMP configuration.
+OpenMP threads/rank	MPI ranks	Total configured threads	Runs	Median runtime
+1	4	4	5	0.0883 s
+2	4	8	5	0.0767 s
+
+
+The measured runtime ratio between the two configurations was approximately 1.151x.
+
+Because the EC2 instance provides only 2 vCPUs while the tested configurations use 4 MPI ranks and up to 8 OpenMP threads, the benchmark oversubscribes the available CPUs. Therefore, the measured ratio is reported as a constrained cloud benchmark and reproducibility result rather than as a clean strong-scaling efficiency measurement.
+
+All 10 corresponding correctness comparisons returned:
+RESULT: IDENTICAL
+
+#### 15.4 Application data on EC2
+The application environment was populated from the validated S3 artifacts.
+
+The loaded datasets contain:
+Dataset	Result
+AI result rows	68,532
+AI vessels	17,133
+AIS presence records	2,342,734
+AIS-presence cells	1,129,748
+AIS vessels with presence	17,133
+AI vessels without presence	0
+Presence vessels not in AI	0
+Vessels in more than one region	3,534
+
+
+The coverage validation therefore confirms that every AI vessel in the application dataset has corresponding AIS-presence data.
+#### 15.5 FastAPI service
+A FastAPI service was deployed on the EC2 instance.
+
+The service exposes:
+- /
+- /health
+- /coverage
+- /vessels
+- /vessels/{vessel_id}
+- /vessels/{vessel_id}/presence
+The health endpoint returned:
+{
+  "status": "healthy",
+  "ai_rows": 68532,
+  "ai_vessels": 17133,
+  "presence_cells": 1129748
+}
+
+The coverage endpoint exposes the application-level data consistency metrics.
+
+The FastAPI service is managed as a systemd service and was verified after service restart.
+#### 15.6 Streamlit dashboard
+A Streamlit dashboard was deployed alongside the FastAPI service.
+
+The dashboard provides:
+- overall AI and AIS-presence statistics;
+- vessel-level summary information;
+- vessel selection;
+- AI anomaly results for the selected vessel;
+- observed AIS-presence locations;
+- application data-coverage validation.
+The dashboard was tested using multiple vessels. Vessel selection changed the displayed anomaly results and associated AIS-presence locations as expected.
+
+The dashboard service is managed as a systemd service and was verified after restart.
+#### 15.7 Interpretation of AIS-presence visualization
+The dashboard visualizes aggregated AIS-presence cells associated with each vessel.
+
+These locations represent observed AIS presence aggregated into spatial cells. They are not live vessel positions and do not constitute continuous vessel trajectories.
+
+Accordingly, the dashboard does not claim:
+- live vessel tracking;
+- continuous trajectory reconstruction;
+- exact historical vessel paths;
+- illegal-fishing ground truth;
+- legal classification.
+The visualization is intended to provide spatial context for the AI anomaly results while preserving the limitations of the available AIS data.
+#### 15.8 Cloud service persistence
+The FastAPI and Streamlit services were configured as systemd services with automatic restart behavior.
+
+Both services were verified as active after deployment and after an explicit service restart.
+
+The application endpoints were then checked locally on EC2:
+FastAPI /health  -> healthy
+FastAPI /coverage -> verified
+Streamlit         -> HTTP 200 OK
+
+This provides a reproducible application deployment rather than requiring the services to be manually launched in an interactive shell.
+#### 15.9 Final cloud evidence
+Final cloud-validation artifacts are preserved under the S3 prefix:
+final_evidence/
+
+The evidence includes:
+- FINAL_RESULTS.txt
+- SHA256SUMS.txt
+- application_validation.txt
+- benchmark_summary.csv
+- cloud_environment.txt
+- compare.txt
+- machine.txt
+- stage4_cloud_correctness.txt
+The evidence files were uploaded to S3 and independently downloaded again for hash verification.
 ### 15. Overall Project Status
 
 The repository documents the implemented data/HPC and AI components. Person A's data pipeline includes raw-data auditing, normalization, validation, hybrid MPI + OpenMP SAR–AIS matching, result integration, and event enrichment. Person B's AI component includes feature engineering, Tier 1 rules, Tier 2 Isolation Forest, Tier 3 tabular Autoencoder, A–D modality ablation, rule–ML consistency, case-study extraction, consolidated outputs, and visualizations.
