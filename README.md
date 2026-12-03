@@ -1,844 +1,1110 @@
-# Maritime-anomaly-detection
-# Scalable Multimodal Maritime Anomaly Detection
-## Data Preparation, Hybrid HPC Processing and Dataset Handover
+# Maritime Anomaly Detection
 
-### 1. Project Overview
+## Scalable Multimodal Maritime Anomaly Detection using Hybrid HPC Processing, AI-Based Behavioral Analysis, and Cloud Deployment
 
-This project implements a scalable data-processing pipeline for integrating maritime vessel observations from multiple sources using High-Performance Computing (HPC) techniques.
+This project develops a scalable maritime anomaly-detection pipeline that combines **AIS data, SAR–AIS matching, high-performance computing, machine-learning-based behavioral analysis, and cloud-based application deployment**.
 
-The pipeline combines:
+The project is organized as an end-to-end pipeline:
 
-- Automatic Identification System (AIS) vessel-presence data.
-- Synthetic Aperture Radar (SAR) vessel detections.
-- Fishing activity events.
-- Loitering events.
-- AIS gap events.
-- Encounter events.
+```text
+Raw Maritime Data
+       |
+       v
+Stage 1 — Raw Data Auditing
+       |
+       v
+Stage 2 — Data Normalization
+       |
+       v
+Stage 3 — Independent Dataset Validation
+       |
+       v
+Stage 4 — Hybrid MPI + OpenMP SAR–AIS Matching
+       |
+       v
+Stage 5 — Result Integration and Event Enrichment
+       |
+       v
+Feature Engineering
+       |
+       v
+AI-Based Behavioral Anomaly Analysis
+       |
+       +-----------------------------+
+       |                             |
+       v                             v
+Deterministic Rules          Machine Learning Models
+       |                             |
+       +-------------+---------------+
+                     |
+                     v
+              Consolidated
+              AI Results
+                     |
+                     v
+          AWS Cloud Integration
+                     |
+          +----------+----------+
+          |                     |
+          v                     v
+      FastAPI              Streamlit
+         API                Dashboard
+          |                     |
+          +----------+----------+
+                     |
+                     v
+          Vessel-Level Analysis
+          + AIS-Presence Context
+```
 
-The primary computational task is matching SAR detections with AIS observations using spatial and temporal information.
-
-The implementation uses a hybrid parallel programming approach combining:
-
-- **MPI (Message Passing Interface):** distributes regional processing across multiple processes.
-- **OpenMP:** parallelizes matching operations within each MPI process.
-
-The final output is a structured, integrated dataset used by the project's multimodal behavioral anomaly-analysis pipeline.
-
-**Project scope:** The repository combines data auditing, normalization, preparation, hybrid HPC-based SAR–AIS matching, result integration, feature engineering, rule-based screening, machine-learning anomaly ranking, modality ablation, and case-study analysis. The data-processing and AI components are documented separately below.
+The project therefore combines **data engineering, HPC, machine learning, geospatial processing, cloud computing, and application development** into a single reproducible workflow.
 
 ---
 
-### 2. Study Regions
+## 1. Project Overview
 
-The pipeline processes four maritime regions:
+Maritime surveillance produces large amounts of heterogeneous information from sources such as:
 
-| Region | Description |
-|---|---|
-| Argentina | Argentina maritime region |
-| Ecuador/Galápagos | Ecuador and Galápagos maritime region |
-| Ghana | Ghana maritime region |
-| Senegal | Senegal maritime region |
+- Automatic Identification System (AIS) data;
+- Synthetic Aperture Radar (SAR) observations;
+- vessel metadata;
+- spatial and temporal information.
 
-The processing is organized by region to enable independent parallel execution and prevent cross-region matching.
+The central objective of this project is to construct a scalable pipeline capable of processing these data sources, integrating SAR and AIS observations, engineering vessel-level behavioral features, and identifying potentially anomalous vessel behavior.
 
-### 3. Source Datasets
+The project has three major technical layers:
 
-The project uses six datasets obtained from Global Fishing Watch.
+1. **HPC data processing**
+   - large-scale data preparation;
+   - validation;
+   - SAR–AIS matching;
+   - hybrid MPI + OpenMP execution.
 
-| Dataset | Records |
-|---|---:|
-| AIS presence | 2,342,734 |
-| SAR presence | 11,926 |
-| Fishing events | 93,650 |
-| Loitering events | 47,565 |
-| Gap events | 1,904 |
-| Encounter events | 304 |
-| **Total** | **2,498,083** |
+2. **AI-based anomaly analysis**
+   - behavioral feature engineering;
+   - deterministic rule baseline;
+   - Isolation Forest;
+   - tabular Autoencoder;
+   - modality ablation;
+   - consistency and case-study analysis.
 
-The original source data are retained separately from the normalized and processed datasets.
+3. **Cloud/application integration**
+   - AWS S3 artifact storage;
+   - AWS EC2 execution environment;
+   - FastAPI service;
+   - Streamlit dashboard;
+   - reproducibility and deployment validation.
 
-### 4. Project Directory Structure
+---
 
-The main project directory is organized as follows:
+## 2. Study Regions
+
+The project uses maritime data from the selected study regions represented in the supplied datasets.
+
+The processing pipeline preserves the spatial metadata associated with the source observations and uses region information during validation and downstream analysis.
+
+The project does not claim that the resulting AI scores constitute legally verified maritime violations or illegal-fishing ground truth.
+
+---
+
+## 3. Source Datasets
+
+The project combines multiple maritime data sources.
+
+### 3.1 AIS data
+
+AIS provides vessel-related observations including vessel identifiers, timestamps, geographic coordinates, and associated metadata.
+
+AIS information is used for:
+
+- vessel identification;
+- spatial presence analysis;
+- temporal aggregation;
+- behavioral feature construction;
+- association with SAR observations.
+
+### 3.2 SAR observations
+
+SAR observations provide remote-sensing information that can be associated with AIS observations through spatial and temporal matching.
+
+The SAR–AIS matching stage is implemented using a hybrid MPI + OpenMP HPC program.
+
+### 3.3 Vessel metadata
+
+A vessel dictionary is used to maintain the relationship between vessel codes and internal vessel identifiers.
+
+The validated vessel dictionary contains:
+
+```text
+vessel_code
+vessel_id
+```
+
+### 3.4 AIS-presence metadata
+
+The application layer uses AIS-presence records to provide spatial context for the AI results.
+
+The validated presence metadata contains fields including:
+
+```text
+record_id
+date
+vessel_id
+lat
+lon
+region
+h3_cell
+pull_id
+source_file
+```
+
+---
+
+# 4. Project Directory Structure
+
+The repository contains the data-processing, AI, HPC, and application components.
+
+A simplified structure is:
 
 ```text
 Maritime-anomaly-detection/
 │
-├── data/
-│   ├── raw/
-│   │
-│   ├── processed/
-│   │
-│   ├── processed_v2/
-│   │   ├── ais_presence/
-│   │   ├── sar_presence/
-│   │   ├── fishing_events/
-│   │   ├── loitering_events/
-│   │   ├── gap_events/
-│   │   └── encounter_events/
-│   │
-│   ├── stage4_input/
-│   │   ├── ais_presence/
-│   │   ├── sar_presence/
-│   │   └── vessel_dictionary.csv
-│   │
-│   ├── stage4_output/
-│   │
-│   ├── stage5_results/
-│   │   ├── sar_ais_matches.parquet
-│   │   ├── match_event_links.parquet
-│   │   └── event_enrichment_summary.csv
-│   │
-│   └── stage4_validation_report.txt
-│
 ├── src/
-│   ├── stage2_normalization.py
-│   ├── stage4_prepare_inputs.py
 │   ├── stage4_hybrid_match.c
-│   ├── stage4_validate_matches.py
-│   └── stage5_integrate_results.py
+│   └── member3/
+│       ├── compare_stage4.py
+│       └── run_benchmark.sh
 │
-└── README.md
+├── app/
+│   ├── api.py
+│   └── dashboard.py
+│
+├── hpc_data/
+│   ├── stage4_input/
+│   ├── stage4_output/
+│   ├── stage5_results/
+│   ├── ai_outputs/
+│   └── dashboard_data/
+│
+├── README.md
+└── project-specific validation and configuration files
 ```
 
-Additional audit and validation scripts may also be present in the `src` directory.
-
-The original raw and processed datasets are preserved and should not be overwritten.
+The exact data files used during the project are preserved separately from the source-code repository where appropriate.
 
 ---
 
-### 5. Processing Pipeline
+# 5. End-to-End Processing Pipeline
 
-The project consists of five main stages.
+## Stage 1 — Raw Data Auditing
 
-#### Stage 1: Raw Data Auditing
+The first stage examines the supplied maritime datasets before processing.
 
-The original datasets were inspected to establish:
+The purpose is to identify:
 
-- Record counts.
-- Dataset schemas.
-- Unique vessel identifiers.
-- Geographic coverage.
-- Missing values.
-- Data consistency across regions.
+- available files;
+- schemas;
+- missing values;
+- malformed records;
+- metadata inconsistencies;
+- spatial and temporal coverage;
+- dataset relationships.
 
-The audit covered 2,498,083 records.
+This stage prevents downstream processing from silently operating on inconsistent input data.
 
-#### Stage 2: Data Normalization
+---
 
-Source JSON data were converted into structured Parquet datasets.
+## Stage 2 — Data Normalization
 
-Processing included:
+The raw datasets are normalized into consistent representations required by later processing stages.
 
-- Extraction of relevant vessel attributes.
-- Coordinate and date normalization.
-- Extraction of event locations.
-- Handling of nested JSON attributes.
-- Region-based and monthly partitioning.
-- Preservation of source-file metadata.
+This includes:
 
-The normalized datasets are stored in:
+- schema normalization;
+- identifier normalization;
+- coordinate handling;
+- timestamp handling;
+- region metadata preservation;
+- preparation of data structures suitable for HPC processing.
 
-`data/processed_v2/`
+---
 
-#### Stage 3: Independent Dataset Validation
+## Stage 3 — Independent Dataset Validation
 
-The normalized datasets were independently validated.
+Before executing the expensive matching stage, the prepared datasets are independently validated.
 
-| Validation item | Result |
-|---|---:|
-| Regions | 4 |
-| Datasets | 6 |
-| Parquet files | 314 |
-| Expected records | 2,498,083 |
-| Readable records | 2,498,083 |
-| Read errors | 0 |
+The objective is to ensure that:
 
-All expected records were successfully recovered from the normalized Parquet datasets.
+- required columns exist;
+- identifiers are consistent;
+- spatial metadata are valid;
+- temporal information can be interpreted;
+- input partitions are internally consistent.
 
-The validation also checked schemas, required fields, vessel identifiers, and coordinate validity.
+This establishes the input contract for the HPC stage.
 
-**Result: All Stage 3 validation checks passed.**
+---
 
-#### Stage 4: Hybrid MPI + OpenMP SAR–AIS Matching
+# 6. Stage 4 — Hybrid MPI + OpenMP SAR–AIS Matching
 
-This stage performs the main computational operation of the project.
+Stage 4 is the main HPC component of the project.
 
-**Input preparation**
+The SAR and AIS observations are matched using a hybrid parallel implementation combining:
 
-AIS and SAR records were converted into compact binary records for efficient processing.
+- **MPI** for distributed processing across ranks;
+- **OpenMP** for shared-memory parallelism within each rank.
 
-Each binary record occupies 36 bytes and contains:
+The core implementation is:
 
-| Field | Data type |
-|---|---|
-| Record ID | uint64 |
-| Day | int32 |
-| Vessel code | int64 |
-| Latitude | float64 |
-| Longitude | float64 |
+```text
+src/stage4_hybrid_match.c
+```
 
-The prepared files are stored in:
+The hybrid architecture is:
 
-`data/stage4_input/`
+```text
+                 Input data
+                     |
+                     v
+              MPI process launch
+                     |
+          +----------+----------+
+          |          |          |
+       MPI Rank 0  Rank 1    Rank N
+          |          |          |
+       OpenMP      OpenMP    OpenMP
+       threads     threads   threads
+          |          |          |
+          +----------+----------+
+                     |
+                     v
+             SAR–AIS matching
+                     |
+                     v
+              Partitioned output
+```
 
-Metadata are maintained separately in Parquet files, allowing the C program to operate on compact binary records and Python to perform subsequent metadata integration.
+The implementation was compiled with OpenMPI and OpenMP support.
 
-**Parallel processing architecture**
-
-The implementation uses four MPI processes and two OpenMP threads per process in the completed execution.
-
-| MPI rank | Assigned region |
-|---|---|
-| Rank 0 | Argentina |
-| Rank 1 | Ecuador/Galápagos |
-| Rank 2 | Ghana |
-| Rank 3 | Senegal |
-
-Each MPI process independently processes its assigned region.
-
-OpenMP parallelizes SAR record processing within each MPI process.
-
-**Matching methodology**
-
-Two matching methods are implemented.
-
-1. Same-vessel-ID matching:
-   - Searches for AIS records with the same internal vessel identifier.
-   - Requires the same region and calendar date.
-   - Selects the nearest AIS observation.
-   - Does not impose a distance cutoff on this identifier-based matching path.
-
-2. Spatial-temporal matching:
-   - Used when the SAR vessel identifier is missing.
-   - Searches AIS observations from the same region and date.
-   - Calculates geographic distance using the Haversine formula.
-   - Retains all candidates within 25 km.
-   - Allows multiple AIS candidates for a single SAR detection.
-
-When no candidate is available, the SAR detection is retained as unmatched.
-
-The 25 km threshold is a provisional candidate-search threshold, not a general vessel-position accuracy threshold.
-
-**Important interpretation:** A same-vessel-ID association is not proof of positional identity. A spatial-temporal association is a candidate vessel association, not confirmed vessel identity.
-
-**Execution configuration**
-
-The completed implementation was compiled using GCC and Open MPI in WSL2 Ubuntu.
-
-Compilation:
+Example compilation:
 
 ```bash
-mpicc -O3 -fopenmp \
-src/stage4_hybrid_match.c \
--lm -o src/stage4_hybrid_match
+mpicc -O3 -fopenmp src/stage4_hybrid_match.c -lm -o src/stage4_hybrid_match
 ```
 
-Execution:
+---
 
-```bash
-OMP_NUM_THREADS=2 OMP_DYNAMIC=FALSE \
-mpirun --oversubscribe -np 4 \
-./src/stage4_hybrid_match \
-./data/stage4_input \
-./data/stage4_output
+## 6.1 Stage 4 output
+
+The validated Stage 4 processing produced:
+
+```text
+Total output rows: 132,737
 ```
 
-The output directory must exist before execution.
+The output was distributed across:
 
-**Completed Stage 4 results**
+```text
+4 MPI ranks × 2 OpenMP threads
+```
 
-| Region | AIS records | SAR records | Output rows |
-|---|---:|---:|---:|
-| Argentina | 1,101,669 | 4,089 | 32,529 |
-| Ecuador/Galápagos | 465,977 | 804 | 8,772 |
-| Ghana | 323,192 | 2,336 | 28,807 |
-| Senegal | 451,896 | 4,697 | 62,629 |
-| **Total** | **2,342,734** | **11,926** | **132,737** |
-
-The matching computation completed successfully with four MPI ranks and two OpenMP threads per rank.
-
-**Independent Stage 4 validation**
-
-The matching results were checked against the source metadata and independently recalculated geographic distances.
-
-Validation covered:
-
-- SAR record references.
-- AIS record references.
-- Duplicate SAR–AIS pairs.
-- Same-region and same-date constraints.
-- Nearest-candidate selection for identifier-based matches.
-- All qualifying candidates within 25 km for missing-ID matches.
-- Haversine distance calculations.
-- Correct unmatched-record handling.
-
-All Stage 4 validation checks passed.
-
-#### Stage 5: Result Integration and Event Enrichment
-
-Stage 5 combines the HPC matching output with SAR and AIS metadata.
-
-The matching results are enriched with:
-
-- SAR vessel identifiers.
-- AIS vessel identifiers.
-- Coordinates.
-- Dates.
-- Regions.
-- H3 spatial cells.
-- Pull identifiers.
-- Source-file information.
-
-The consolidated matching dataset contains 132,737 rows.
-
-**Event enrichment**
-
-The four contextual event datasets are associated separately with the AIS candidate vessel.
-
-The association uses the internal Global Fishing Watch vessel identifier, extracted from the event's `vessel.id`.
-
-For encounter events, both primary and secondary participant identifiers are considered.
-
-The SAR observation date must fall within the event's start and end dates, inclusive.
-
-Event records are kept in a separate association table to prevent event enrichment from multiplying the consolidated matching rows.
-
-Events provide contextual information only. They do not determine whether a SAR–AIS match exists.
+with the corresponding output partitions preserved for downstream integration.
 
 ---
 
-### 6. Final Output Datasets
+# 7. Stage 5 — Result Integration and Event Enrichment
 
-All final outputs are stored in:
+Stage 5 integrates the SAR–AIS matching results and enriches the matched observations with event-level information.
 
-`data/stage5_results/`
+The principal output includes:
 
-#### 6.1 sar_ais_matches.parquet
+```text
+sar_ais_matches.parquet
+```
 
-This is the primary integrated dataset.
+with:
 
-**Records:** 132,737
+```text
+Rows: 132,737
+Columns: 21
+Unique SAR observations: 11,926
+```
 
-**Columns:**
+The validation confirmed:
 
-| Column | Description |
-|---|---|
-| sar_record_id | SAR record identifier |
-| ais_record_id | AIS record identifier; zero is used as the unmatched sentinel |
-| distance_km | Distance between SAR and AIS coordinates |
-| match_method | Matching method |
-| match_status | Matched or unmatched status |
-| sar_date | SAR observation date |
-| sar_vessel_id | SAR internal vessel identifier |
-| sar_lat | SAR latitude |
-| sar_lon | SAR longitude |
-| sar_region | SAR region |
-| sar_h3_cell | SAR H3 spatial cell |
-| sar_pull_id | SAR data pull identifier |
-| sar_source_file | SAR source file |
-| ais_date | AIS observation date |
-| ais_vessel_id | AIS internal vessel identifier |
-| ais_lat | AIS latitude |
-| ais_lon | AIS longitude |
-| ais_region | AIS region |
-| ais_h3_cell | AIS H3 spatial cell |
-| ais_pull_id | AIS data pull identifier |
-| ais_source_file | AIS source file |
+- no duplicate SAR–AIS pairs;
+- no cross-region matches;
+- event links were generated consistently.
 
-**Matching method values:**
+The event-link output contains:
 
-- `same_vessel_id`
-- `spatiotemporal`
+```text
+119,630 event links
+```
 
-**Matching status values:**
-
-- `matched`
-- `unmatched`
-
-For unmatched records, the AIS record ID uses zero as a sentinel. The corresponding AIS fields must not be interpreted as an actual matched AIS observation.
-
-#### 6.2 match_event_links.parquet
-
-This dataset stores associations between matched SAR–AIS pairs and contextual maritime events.
-
-**Records:** 119,630
-
-| Column | Description |
-|---|---|
-| sar_record_id | SAR record identifier |
-| ais_record_id | Associated AIS record identifier |
-| sar_region | SAR region |
-| sar_date | SAR observation date |
-| ais_vessel_id | Internal AIS vessel identifier |
-| event_dataset | Source event dataset |
-| event_id | Event record identifier |
-| event_type | Event category |
-| participant_role | Primary or secondary participant |
-| participant_ssvid | Participant SSVID/MMSI |
-| event_start | Event start timestamp |
-| event_end | Event end timestamp |
-| event_lat | Event latitude |
-| event_lon | Event longitude |
-| event_source_file | Event source file |
-
-This table should be joined to the primary dataset using the SAR and AIS record identifiers.
-
-An event association represents contextual overlap, not a confirmed anomaly.
-
-#### 6.3 event_enrichment_summary.csv
-
-This file provides aggregated event association counts.
-
-| Event dataset | Event links | Unique SAR records | Unique AIS records | Unique events |
-|---|---:|---:|---:|---:|
-| Fishing | 97,308 | 3,933 | 15,067 | 7,561 |
-| Loitering | 21,799 | 2,638 | 6,595 | 3,173 |
-| Gap | 139 | 61 | 94 | 34 |
-| Encounter | 384 | 22 | 56 | 16 |
-| **Total** | **119,630** | — | — | — |
-
-Unique counts are calculated separately for each event category and should not be summed to infer globally unique vessels or detections.
+The resulting enriched data provide the foundation for the AI feature-engineering stage.
 
 ---
 
-### 7. Final Independent Validation
+# 8. Final Data-Processing Validation
 
-The integrated datasets underwent a separate validation after Stage 5 completed.
+The Stage 4 and Stage 5 outputs were independently checked before being handed to the AI component.
 
-| Validation check | Result |
-|---|---|
-| Matching row count | PASS |
-| Unique SAR record count | PASS |
-| Matched record count | PASS |
-| Unmatched record count | PASS |
-| Event link count | PASS |
-| Matched AIS metadata completeness | PASS |
-| No cross-region matches | PASS |
-| No duplicate SAR–AIS pairs | PASS |
-| Event links reference valid matched pairs | PASS |
-| Event dates within event intervals | PASS |
-| All four event datasets represented | PASS |
+The validation process checked:
 
-**Final validation: 11 out of 11 checks passed.**
+- row counts;
+- identifiers;
+- duplicate relationships;
+- spatial consistency;
+- region consistency;
+- event relationships;
+- output-file structure.
 
-Final counts:
-
-| Metric | Result |
-|---|---:|
-| Consolidated matching rows | 132,737 |
-| Unique SAR records | 11,926 |
-| Matched rows | 132,015 |
-| Unmatched records | 722 |
-| Event links | 119,630 |
-| Unique event-linked SAR–AIS pairs | 45,996 |
-
-All unmatched records were retained in the primary integrated dataset.
-
-The independent validation found no invalid event references or event date interval violations.
+This separation between data processing and AI analysis allows errors in the HPC pipeline to be distinguished from errors in the downstream machine-learning pipeline.
 
 ---
 
-### 8. Known Limitations and Interpretation
+# 9. Handover Between Data Processing and AI Components
 
-The following points should be considered when using the datasets.
+The validated Stage 5 outputs were handed over to the AI component.
 
-1. **Vessel identity:** Same-vessel-ID matching is an identifier-based association and does not independently prove that the two observations represent the same physical vessel position.
+The AI component does not treat the SAR–AIS matching output as a single anomaly label.
 
-2. **Spatial matching:** Missing-ID spatial matches are candidate associations within a provisional 25 km threshold. Multiple candidates may exist for one SAR detection.
+Instead, the integrated data are transformed into vessel-level behavioral features.
 
-3. **Unmatched records:** Unmatched SAR records are retained. Their AIS record ID uses zero as a sentinel and must not be interpreted as an actual AIS record.
+The resulting workflow is:
 
-4. **SAR identifiers:** Some SAR records contain blank vessel identifiers. These records were not discarded and were processed through the spatial-temporal matching method.
-
-5. **Event associations:** Fishing, loitering, gap, and encounter events provide contextual information. They are not ground-truth anomaly or illegal-fishing labels.
-
-6. **Encounter records:** Encounter event records and participant roles are retained as supplied by the source. Reciprocal records should not automatically be counted as unique physical encounters.
-
-7. **Temporal matching:** Matching uses the same calendar date within each region. Event enrichment uses inclusive UTC calendar-date intervals.
-
-8. **Data coverage:** Results reflect the available source datasets and their temporal and geographic coverage. They should not be interpreted as exhaustive observations of maritime activity.
-
-9. **Anomaly interpretation:** The presence of an event or a SAR–AIS association does not establish illegal fishing or any other unlawful activity.
-
----
-
-### 9. Handover Between Data Processing and AI Components
-
-The final integrated datasets provide the data-processing outputs used by the AI component.
-
-Recommended starting points:
-
-- Use `sar_ais_matches.parquet` as the primary integrated observation table.
-- Use `match_status` to distinguish matched and unmatched records.
-- Use `match_method` to distinguish identifier-based and spatial-temporal associations.
-- Use `distance_km` as a matching-distance attribute, with care when interpreting identifier-based matches.
-- Join `match_event_links.parquet` when contextual event information is needed.
-- Use `event_enrichment_summary.csv` for event-level descriptive summaries.
-
-The AI feature-engineering stage uses the available AIS vessel-presence and GFW-derived event/SAR context tables. It does not reinterpret unmatched observations or event associations as ground-truth anomaly labels.
-
-No verified illegal-fishing labels are supplied by the data-processing pipeline.
+```text
+Validated SAR–AIS matches
+          |
+          v
+Event-level integration
+          |
+          v
+Feature engineering
+          |
+          v
+Vessel-level behavioral representation
+          |
+          v
+Rule + ML anomaly analysis
+```
 
 ---
 
-### 10. Person B: Feature Engineering and AI-Based Behavioral Anomaly Analysis
+# 10. AI-Based Behavioral Anomaly Analysis
 
-Person B implemented the AI analysis component using the vessel-level data and contextual event information prepared by Person A.
+The AI component performs behavioral anomaly analysis using several complementary approaches.
 
-#### 10.1 Feature engineering
+The purpose is not to claim that every high anomaly score represents a confirmed maritime violation.
 
-The feature-engineering pipeline creates a vessel-level feature table from AIS vessel-presence, AIS gap, loitering, fishing, encounter, and SAR-related information.
-
-The resulting table contains 17,133 vessels and 68 columns, including identifiers and metadata. The model feature groups are:
-
-| Modality model | Feature groups | Number of model features |
-|---|---|---:|
-| A | AIS vessel-presence features | 12 |
-| B | AIS vessel-presence + gap features | 26 |
-| C | AIS vessel-presence + gaps + SAR features | 33 |
-| D | AIS vessel-presence + gaps + SAR + interaction/context features | 61 |
-
-The source AIS data represent vessel presence on a vessel-day-cell basis. They do not provide continuous vessel trajectories for this implementation. Therefore, Model A is described as AIS vessel-presence features rather than continuous trajectory analysis.
-
-The GFW event fields are algorithmic estimates and contextual inputs. They are not treated as verified anomaly labels. Future-leaking transmission-date fields are excluded, and unmatched SAR sentinel values are masked rather than treated as real measurements.
-
-#### 10.2 Tier 1 — deterministic rule baseline
-
-Four deterministic screening rules are implemented:
-
-- Prolonged GFW gap: a gap event exists and the maximum gap duration is at least 72 hours.
-- Extended loitering: a loitering event exists and the maximum loitering duration is at least 72 hours.
-- Gap and loitering co-presence: both indicators occur within the study window. This is annual co-occurrence, not proof that they occurred simultaneously.
-- SAR during event: SAR-related evidence is recorded during a gap or loitering event according to the available event associations.
-
-The 72-hour threshold is a provisional operational threshold, not a scientifically validated decision boundary. Rule outputs are screening categories (`no_rule_triggered`, `single_indicator`, and `multiple_indicators`), not probabilities or legal classifications.
-
-#### 10.3 Tier 2 — Isolation Forest
-
-Four separate Isolation Forest models are trained using the A, B, C, and D feature groups.
-
-| Configuration | Value |
-|---|---|
-| Estimators | 300 |
-| Contamination | `auto` |
-| Random state | 42 |
-| Parallel jobs | -1 |
-
-The anomaly score is derived from the negative Isolation Forest score, so higher values indicate more unusual observations relative to the fitted model. Scores from different modality models are not calibrated to a common scale; comparisons use ranks and appropriate overlap analyses rather than treating raw scores as directly comparable.
-
-The number of flagged vessels differs by modality because the model's automatic threshold is data-dependent. These flags are model outputs, not ground-truth classifications.
-
-#### 10.4 Tier 3 — tabular Autoencoder
-
-The proposal initially specified a small GRU sequence model. The implemented Tier 3 was changed, with team agreement, to a tabular Autoencoder because the available feature representation is vessel-level tabular data rather than a continuous time-ordered trajectory sequence.
-
-The Autoencoder is implemented using an `MLPRegressor` trained to reconstruct its input features. The architecture uses hidden layers `(32, 8, 32)`, with standardization, median imputation, and clipping. Five-fold out-of-fold scoring is used so each vessel is scored by a model that did not train on that vessel.
-
-The reconstruction mean squared error is used as the anomaly score. A higher reconstruction error indicates poorer reconstruction relative to the training-fold distribution; it is not an anomaly probability. The top 5% is used as a descriptive review shortlist, not as a validated classification threshold.
-
-**The implemented Tier 3 is a tabular Autoencoder, not a GRU.**
-
-#### 10.5 A–D modality ablation
-
-The four feature groups are evaluated separately to examine how adding information changes anomaly rankings:
-
-| Model | Inputs | Analysis question |
-|---|---|---|
-| A | AIS vessel-presence | What ranking is produced from AIS presence features alone? |
-| B | AIS vessel-presence + gaps | How do gap indicators change the ranking? |
-| C | AIS vessel-presence + gaps + SAR | How does SAR-related context change the ranking? |
-| D | AIS vessel-presence + gaps + SAR + interactions/context | How do additional behavioral and contextual features change the ranking? |
-
-The ablation compares rank correlations and top-5% candidate overlap. For Isolation Forest, the A–D Spearman rank correlation is 0.704947 and the top-5% overlap is 26 of 857 candidates. For the Autoencoder, the A–D Spearman rank correlation is 0.375561 and the top-5% overlap is 144 of 857 candidates.
-
-These results show that the feature groups change candidate ordering. They do not establish that Model D is more accurate or superior, because the GFW case-study data do not contain verified anomaly labels.
-
-#### 10.6 Rule–ML consistency and case-study inspection
-
-Rule–ML consistency is examined by comparing Tier 1 screening categories with the model-specific Isolation Forest and Autoencoder flags.
-
-For Model D, 380 of 406 vessels in the Tier 1 `multiple_indicators` group are also flagged by Isolation Forest (93.60%). For the Autoencoder, 260 of 406 are flagged (64.04%). This is consistency analysis, not independent validation: the rules and models use overlapping engineered features.
-
-A Model D case-study file contains 20 illustrative candidates: the top 10 Isolation Forest results and top 10 Autoencoder results. The records include ranks, scores, Tier 1 screening evidence, and selected gap, loitering, SAR, fishing, and encounter context. These examples are for qualitative inspection and are not a representative sample or confirmed illegal-activity cases.
-
-#### 10.7 Consolidated AI output
-
-The AI outputs are consolidated into:
-
-`ai/outputs/ai_vessel_anomaly_results.parquet`
-
-The consolidated table contains 68,532 vessel-model rows: 17,133 vessels for each of the four models (A, B, C, and D). It combines the feature table, Tier 1 results, Tier 2 Isolation Forest results, and Tier 3 Autoencoder results.
-
-Additional analysis artifacts include:
-
-- `ai/outputs/ablation_modality_comparison.csv`
-- `ai/outputs/ablation_algorithm_agreement.csv`
-- `ai/outputs/ablation_feature_counts.csv`
-- `ai/outputs/rule_ml_consistency.csv`
-- `ai/outputs/model_d_case_studies.csv`
-- `ai/outputs/plots/`
-
-The AI test suite completed with 22 passing tests in the reported run.
+Instead, the models identify observations or vessels whose observed behavior differs from the learned or rule-defined patterns.
 
 ---
 
-### 11. Evaluation Strategy and Benchmark Status
+## 10.1 Feature Engineering
 
-The proposal defines two separate evaluation tracks. They must not be combined.
+Features are constructed from the integrated maritime data.
 
-#### 11.1 Controlled labelled benchmark
+The feature-engineering stage converts lower-level observations into vessel-level behavioral information suitable for anomaly detection.
 
-The planned controlled benchmark requires a compatible labelled anomaly dataset, such as the DTU Danish AIS anomaly dataset or Sandia HawaiiCoast, and metrics including Precision, Recall, F1, PR-AUC, and Precision@K.
+The engineered representation incorporates information from the available modalities while preserving the distinction between:
 
-A compatible labelled benchmark dataset was not present in the supplied project data used for this implementation. Therefore, the controlled labelled benchmark was not completed and these classification metrics are not reported. GFW-derived rules or model predictions are not substituted for ground-truth labels.
-
-#### 11.2 Real-world GFW case study
-
-The implemented AI analysis uses the available GFW AIS vessel-presence, SAR, and event/context data as an unlabelled case study. Its evaluation consists of anomaly ranking, A–D ranking/overlap comparisons, rule–ML consistency analysis, and qualitative inspection of selected Model D candidates.
-
-No accuracy claim is made on the GFW case-study data.
+- observed data;
+- derived features;
+- model outputs.
 
 ---
 
-### 12. Scientific Limitations and Interpretation
+## 10.2 Tier 1 — Deterministic Rule Baseline
 
-The following limitations apply to the AI outputs as well as the data-processing outputs:
+A deterministic rule-based baseline is implemented first.
 
-1. **No ground truth:** GFW gap, loitering, fishing, encounter, and SAR-derived event information are not verified illegal-fishing or anomaly labels.
-2. **No legal determination:** Outputs are behavioral anomaly rankings and investigation candidates for review, not determinations of illegal activity.
-3. **AIS representation:** The available AIS input is vessel-presence data aggregated by vessel, day, and spatial cell. Continuous trajectories, route deviation, and trajectory-derived speed are not implemented.
-4. **Event timing:** Gap and loitering co-presence is measured over the study window and does not establish simultaneity.
-5. **SAR association:** Same-ID associations are derived from the available GFW correlation and are not independent confirmation. Spatial candidates within 25 km are candidate associations and may be affected by local vessel density.
-6. **Feature interpretation:** Loitering and fishing patterns can be normal for some vessel types and gear. Contextual features should not be interpreted in isolation.
-7. **Model scores:** Isolation Forest and Autoencoder scores are model-specific anomaly-ranking values, not probabilities. Raw scores across models are not directly comparable.
-8. **Ablation interpretation:** Changes in rankings and top-candidate overlap describe sensitivity to feature groups; they do not prove predictive improvement without labelled evaluation.
-9. **Rule–ML consistency:** Agreement is not independent validation because the rules and models use overlapping engineered information.
-10. **Case studies:** The 20 extracted Model D candidates are illustrative examples, not a representative sample or confirmed cases.
+This provides an interpretable reference against which the machine-learning approaches can be compared.
 
-Approved interpretation is **behavioral anomaly**, **investigation candidate**, or **flagged for review**. The project does not claim to detect or confirm illegal fishing or IUU activity.
+The rule layer is useful because:
+
+- it is easy to inspect;
+- it provides transparent triggers;
+- it provides a baseline for model comparison;
+- it helps identify whether ML detections are consistent with obvious behavioral patterns.
 
 ---
 
-### 13. Software and Technical Environment
+## 10.3 Tier 2 — Isolation Forest
 
-The completed pipeline was developed and executed using:
+Isolation Forest is used as an unsupervised anomaly-detection model.
 
-| Component | Environment |
-|---|---|
-| Operating system | Windows 11 with WSL2 Ubuntu |
-| Python | Python virtual environment |
-| pandas | 2.3.3 |
-| PyArrow | 25.0.1 |
-| NumPy | 2.5.3 |
-| C compiler | GCC 13.3.0 |
-| MPI implementation | Open MPI 4.1.6 |
-| Parallel programming | MPI + OpenMP |
-| Storage format | Apache Parquet and binary records |
+The model identifies observations that are relatively easy to isolate from the learned population.
 
-The project uses Python for data processing and integration, and C with MPI and OpenMP for the parallel matching computation.
+Its role in the project is to provide a classical machine-learning anomaly baseline.
+
+The Isolation Forest output is evaluated together with the deterministic baseline rather than being treated as ground truth.
 
 ---
 
-### 14. Reproducibility and Data Preservation
+## 10.4 Tier 3 — Tabular Autoencoder
 
-The completed outputs are the validated handover artifacts.
+A tabular Autoencoder is used as a second machine-learning approach.
 
-For reproducibility:
+The Autoencoder learns to reconstruct the feature representation.
 
-- Preserve the original source datasets.
-- Preserve the normalized `processed_v2` datasets.
-- Preserve the Stage 4 binary inputs and metadata.
-- Preserve the Stage 4 matching outputs and validation report.
-- Preserve the Stage 5 integrated Parquet datasets and event summary.
-- Do not overwrite validated outputs without first retaining a backup.
+Large reconstruction errors can indicate observations that differ from the learned behavioral distribution.
 
-The matching executable can be rebuilt using the compilation command documented in Stage 4. Full pipeline regeneration requires the original source datasets and the corresponding processing scripts.
+This provides a complementary anomaly signal to Isolation Forest.
 
 ---
 
-### 12. Final Project Status
+## 10.5 A–D Modality Ablation
 
-| Project stage | Status |
-|---|---|
-| Raw data auditing | Completed |
-| Data normalization | Completed |
-| Independent Parquet validation | Passed |
-| Stage 4 input preparation | Completed |
-| Hybrid MPI + OpenMP implementation | Completed |
-| SAR–AIS matching execution | Completed |
-| Stage 4 independent validation | Passed |
-| Stage 5 result integration | Completed |
-| Event enrichment | Completed |
-| Stage 5 independent validation | Passed |
-| Final dataset handover | Ready |
+A modality-ablation analysis is used to investigate the contribution of different feature groups.
 
-**Final outcome**
+Instead of evaluating only the final feature set, different combinations of available information are compared.
 
-A validated multimodal maritime dataset has been prepared by integrating AIS vessel observations, SAR detections, and contextual maritime events across four study regions.
+This helps answer:
 
-The core SAR–AIS matching operation was executed using a hybrid MPI + OpenMP implementation. The resulting datasets passed all independent validation checks and are ready for downstream behavioral anomaly-detection research.
+> Does the anomaly signal depend on one particular modality, or does it remain present when different feature groups are removed?
 
-**End of README.**
+The ablation analysis therefore supports interpretation of the model results rather than simply reporting one final score.
 
-### 15. Person C: Cloud/HPC Integration and Application Deployment
+---
 
-Person C implemented the cloud integration and application layer for the validated HPC and AI outputs.
+## 10.6 Rule–ML Consistency and Case-Study Inspection
 
-#### 15.1 AWS architecture
+The AI results are compared with the deterministic rule outputs.
 
-The cloud deployment uses AWS S3 for reproducible artifact storage and an EC2 instance for executing and exposing the application components.
+The purpose is to determine:
 
-The deployment architecture is:
+- where rules and ML models agree;
+- where they disagree;
+- whether high-scoring observations exhibit meaningful behavioral characteristics;
+- whether individual cases deserve further inspection.
+
+Case studies are used for qualitative inspection rather than as statistically verified ground truth.
+
+---
+
+## 10.7 Consolidated AI Output
+
+The AI component produces the consolidated result:
+
+```text
+ai/outputs/ai_vessel_anomaly_results.parquet
+```
+
+The validated consolidated AI table contains:
+
+```text
+Rows: 68,532
+Columns: 84
+Vessels: 17,133
+Models/components represented: 4
+```
+
+The resulting table provides the main analytical output used by the application layer.
+
+---
+
+# 11. Evaluation Strategy
+
+The project separates quantitative validation from qualitative case-study analysis.
+
+## 11.1 Controlled Labelled Benchmark
+
+A compatible labelled benchmark dataset was not available in the supplied project data.
+
+Therefore, a controlled labelled benchmark was **not claimed as completed**.
+
+This distinction is important because unsupervised anomaly scores cannot automatically be interpreted as verified anomaly labels.
+
+---
+
+## 11.2 Real-World GFW Case Study
+
+A real-world case-study component is used to inspect anomaly results in relation to the available maritime context.
+
+The case study is intended for interpretation and demonstration.
+
+It is not presented as independently verified ground truth for illegal fishing or other legal violations.
+
+---
+
+# 12. Scientific Limitations and Interpretation
+
+Several limitations are explicitly preserved in the project.
+
+### 12.1 Anomaly score is not ground truth
+
+A model-generated anomaly score indicates unusual behavior according to the model.
+
+It does not by itself establish that a vessel committed an illegal or suspicious activity.
+
+### 12.2 No legal classification
+
+The project does not provide legal classification of vessel behavior.
+
+### 12.3 No illegal-fishing ground truth
+
+The available project data do not provide independently verified illegal-fishing labels.
+
+### 12.4 AIS limitations
+
+AIS observations are subject to the limitations of the source data, including coverage, reporting behavior, and aggregation effects.
+
+### 12.5 Dashboard location interpretation
+
+The dashboard uses aggregated AIS-presence cells.
+
+These represent observed vessel presence aggregated spatially.
+
+They are **not**:
+
+- live vessel positions;
+- continuous vessel trajectories;
+- exact historical vessel paths.
+
+Therefore, the dashboard does not claim live tracking or trajectory reconstruction.
+
+---
+
+# 13. Software and Technical Environment
+
+The project uses multiple technologies across its processing and application layers.
+
+## HPC
+
+- C
+- MPI / OpenMPI
+- OpenMP
+- GCC / `mpicc`
+
+## Data processing
+
+- Python
+- Pandas
+- Parquet
+- geospatial/data-processing utilities
+
+## Machine learning
+
+- Python-based machine-learning tooling
+- Isolation Forest
+- tabular Autoencoder
+- deterministic rule-based analysis
+
+## Cloud
+
+- AWS S3
+- AWS EC2
+- IAM
+- AWS CLI
+
+## Application
+
+- FastAPI
+- Streamlit
+- systemd
+
+---
+
+# 14. Reproducibility and Data Preservation
+
+The project preserves reproducibility evidence at multiple levels.
+
+## 14.1 Data-processing reproducibility
+
+The Stage 4 reference output was compared against a fresh execution.
+
+The comparison returned:
+
+```text
+reference rows: 132,737 | new rows: 132,737
+RESULT: IDENTICAL
+```
+
+This establishes that the cloud execution reproduced the tested Stage 4 output.
+
+---
+
+## 14.2 Cloud environment
+
+The cloud execution environment used:
+
+```text
+AWS Region: ap-south-1
+EC2 instance: c7i-flex.large
+Operating system: Ubuntu 24.04
+vCPUs: 2
+```
+
+The EC2 instance was configured with:
+
+- OpenMPI;
+- C build tools;
+- Python;
+- Python virtual environment;
+- Git;
+- AWS CLI.
+
+---
+
+## 14.3 S3 artifact preservation
+
+Validated project artifacts were stored in an AWS S3 bucket.
+
+The major storage prefixes are:
+
+```text
+stage4_input/
+stage4_output/
+stage5_results/
+ai_outputs/
+dashboard_data/
+benchmarks/
+final_evidence/
+```
+
+The S3 storage provides a centralized location for validated processing results and cloud reproducibility evidence.
+
+---
+
+# 15. Person C — Cloud/HPC Integration and Application Deployment
+
+The cloud/application component connects the validated HPC and AI outputs to a reproducible cloud execution environment and an interactive application.
+
+The architecture is:
 
 ```text
 Validated HPC / AI outputs
           |
           v
-     AWS S3 bucket
+       AWS S3
           |
-    +-----+----------------+
-    |                      |
-    v                      v
- EC2 HPC environment    Application data
-    |                      |
-    |                +-----+------+
-    |                |            |
-    v                v            v
-Stage 4         FastAPI       Streamlit
-MPI + OpenMP       API         dashboard
-    |                |            |
-    +----------------+------------+
-                     |
-                     v
-             Vessel-level results
-             + AIS-presence cells
-             + validation coverage
+     +----+----------------+
+     |                     |
+     v                     v
+   EC2 HPC            Application data
+     |                     |
+     v                +----+----+
+Stage 4              |         |
+MPI + OpenMP       FastAPI  Streamlit
+                     API      Dashboard
+                       \        /
+                        \      /
+                         v    v
+                    Vessel-level
+                      analysis
+                         +
+                 AIS-presence context
 ```
-The S3 bucket stores the validated processing outputs, AI outputs, dashboard data, benchmark artifacts, and final cloud-validation evidence.
 
-The EC2 environment was configured with OpenMPI, the required C build tools, Python, and the application virtual environment.
-#### 15.2 Cloud reproducibility of Stage 4
-The validated Stage 4 output was executed again in the EC2 environment using the hybrid MPI + OpenMP implementation.
+---
 
-The cloud result was independently compared against the reference output.
-Validation	Result
-Reference rows	132,737
-Cloud rows	132,737
-Comparison	IDENTICAL
+## 15.1 AWS Architecture
 
+AWS S3 stores:
 
-The comparison produced:
+- validated processing outputs;
+- AI outputs;
+- dashboard data;
+- benchmark artifacts;
+- final cloud-validation evidence.
+
+The EC2 environment provides the execution environment for:
+
+- hybrid HPC validation;
+- FastAPI;
+- Streamlit.
+
+IAM permissions allow the EC2 environment to access the required S3 artifacts.
+
+---
+
+## 15.2 Cloud Reproducibility of Stage 4
+
+The validated Stage 4 implementation was executed again on EC2.
+
+The cloud output was compared with the previously validated reference output.
+
+| Metric | Result |
+|---|---:|
+| Reference rows | 132,737 |
+| Cloud rows | 132,737 |
+| Comparison | IDENTICAL |
+
+The comparison output was:
+
+```text
 reference rows: 132,737 | new rows: 132,737
 RESULT: IDENTICAL
+```
 
-This establishes cloud reproducibility of the Stage 4 output for the tested dataset and configuration.
-#### 15.3 AWS benchmark
-A constrained cloud benchmark was executed on an AWS c7i-flex.large EC2 instance with 2 vCPUs.
+Therefore, the tested Stage 4 computation was reproduced successfully in the AWS environment.
+
+---
+
+## 15.3 AWS Benchmark
+
+A constrained benchmark was executed on:
+
+```text
+EC2: c7i-flex.large
+vCPUs: 2
+```
 
 Five runs were performed for each OpenMP configuration.
-OpenMP threads/rank	MPI ranks	Total configured threads	Runs	Median runtime
-1	4	4	5	0.0883 s
-2	4	8	5	0.0767 s
 
+| OpenMP threads/rank | MPI ranks | Total configured threads | Runs | Median runtime |
+|---:|---:|---:|---:|---:|
+| 1 | 4 | 4 | 5 | 0.0883 s |
+| 2 | 4 | 8 | 5 | 0.0767 s |
 
-The measured runtime ratio between the two configurations was approximately 1.151x.
+The measured runtime ratio was approximately:
 
-Because the EC2 instance provides only 2 vCPUs while the tested configurations use 4 MPI ranks and up to 8 OpenMP threads, the benchmark oversubscribes the available CPUs. Therefore, the measured ratio is reported as a constrained cloud benchmark and reproducibility result rather than as a clean strong-scaling efficiency measurement.
+```text
+1.151×
+```
 
-All 10 corresponding correctness comparisons returned:
+All corresponding correctness comparisons returned:
+
+```text
 RESULT: IDENTICAL
+```
 
-#### 15.4 Application data on EC2
+The benchmark is deliberately reported as a **constrained cloud benchmark**.
+
+The EC2 instance provides only 2 vCPUs, while the tested configurations use 4 MPI ranks and up to 8 OpenMP threads. Therefore, the configurations oversubscribe the available CPUs.
+
+The measured runtime ratio should consequently **not** be interpreted as a clean strong-scaling efficiency measurement.
+
+---
+
+# 16. Application Data
+
 The application environment was populated from the validated S3 artifacts.
 
-The loaded datasets contain:
-Dataset	Result
-AI result rows	68,532
-AI vessels	17,133
-AIS presence records	2,342,734
-AIS-presence cells	1,129,748
-AIS vessels with presence	17,133
-AI vessels without presence	0
-Presence vessels not in AI	0
-Vessels in more than one region	3,534
+The loaded application datasets contain:
 
+| Dataset | Value |
+|---|---:|
+| AI result rows | 68,532 |
+| AI vessels | 17,133 |
+| AIS presence records | 2,342,734 |
+| AIS-presence cells | 1,129,748 |
+| AI vessels with presence | 17,133 |
+| AI vessels without presence | 0 |
+| Presence vessels not in AI | 0 |
+| Vessels in more than one region | 3,534 |
 
-The coverage validation therefore confirms that every AI vessel in the application dataset has corresponding AIS-presence data.
-#### 15.5 FastAPI service
-A FastAPI service was deployed on the EC2 instance.
+The coverage validation therefore confirms that every AI vessel represented in the application dataset has corresponding AIS-presence data.
 
-The service exposes:
-- /
-- /health
-- /coverage
-- /vessels
-- /vessels/{vessel_id}
-- /vessels/{vessel_id}/presence
+---
+
+# 17. FastAPI Service
+
+A FastAPI service provides programmatic access to the application data.
+
+The API exposes:
+
+```text
+/
+ /health
+ /coverage
+ /vessels
+ /vessels/{vessel_id}
+ /vessels/{vessel_id}/presence
+```
+
 The health endpoint returned:
+
+```json
 {
   "status": "healthy",
   "ai_rows": 68532,
   "ai_vessels": 17133,
   "presence_cells": 1129748
 }
+```
 
-The coverage endpoint exposes the application-level data consistency metrics.
+The coverage endpoint exposes application-level consistency metrics.
 
-The FastAPI service is managed as a systemd service and was verified after service restart.
-#### 15.6 Streamlit dashboard
-A Streamlit dashboard was deployed alongside the FastAPI service.
+The FastAPI service is managed using `systemd`, allowing it to run independently of an interactive terminal session.
+
+---
+
+# 18. Streamlit Dashboard
+
+A Streamlit dashboard provides an interactive interface over the validated application data.
 
 The dashboard provides:
-- overall AI and AIS-presence statistics;
-- vessel-level summary information;
+
+- overall AI statistics;
+- AIS-presence statistics;
+- vessel search;
 - vessel selection;
-- AI anomaly results for the selected vessel;
+- vessel-level summary information;
+- AI anomaly results;
 - observed AIS-presence locations;
-- application data-coverage validation.
-The dashboard was tested using multiple vessels. Vessel selection changed the displayed anomaly results and associated AIS-presence locations as expected.
+- application coverage validation.
 
-The dashboard service is managed as a systemd service and was verified after restart.
-#### 15.7 Interpretation of AIS-presence visualization
-The dashboard visualizes aggregated AIS-presence cells associated with each vessel.
+The dashboard was tested using multiple vessels.
 
-These locations represent observed AIS presence aggregated into spatial cells. They are not live vessel positions and do not constitute continuous vessel trajectories.
+Changing the selected vessel changes the displayed anomaly results and associated AIS-presence locations.
 
-Accordingly, the dashboard does not claim:
+The Streamlit service is managed using `systemd`.
+
+---
+
+# 19. AIS-Presence Visualization
+
+The dashboard displays aggregated AIS-presence cells associated with each vessel.
+
+The visualization provides spatial context for the AI results.
+
+The displayed locations represent:
+
+```text
+observed AIS presence
+        ↓
+spatial aggregation
+        ↓
+AIS-presence cells
+        ↓
+dashboard visualization
+```
+
+They do **not** represent:
+
 - live vessel tracking;
-- continuous trajectory reconstruction;
-- exact historical vessel paths;
-- illegal-fishing ground truth;
-- legal classification.
-The visualization is intended to provide spatial context for the AI anomaly results while preserving the limitations of the available AIS data.
-#### 15.8 Cloud service persistence
-The FastAPI and Streamlit services were configured as systemd services with automatic restart behavior.
+- continuous vessel trajectories;
+- exact historical vessel paths.
 
-Both services were verified as active after deployment and after an explicit service restart.
+The dashboard therefore provides spatial context without making a stronger trajectory-reconstruction claim than the available data support.
 
-The application endpoints were then checked locally on EC2:
-FastAPI /health  -> healthy
-FastAPI /coverage -> verified
-Streamlit         -> HTTP 200 OK
+---
 
-This provides a reproducible application deployment rather than requiring the services to be manually launched in an interactive shell.
-#### 15.9 Final cloud evidence
-Final cloud-validation artifacts are preserved under the S3 prefix:
+# 20. Cloud Service Persistence
+
+Both application services are configured as `systemd` services.
+
+The deployment was tested by:
+
+1. starting the services;
+2. verifying their active state;
+3. explicitly restarting the services;
+4. checking the application endpoints again.
+
+The final validation included:
+
+```text
+FastAPI /health       -> healthy
+FastAPI /coverage     -> verified
+Streamlit             -> HTTP 200 OK
+```
+
+This demonstrates that the application can be deployed as persistent services rather than requiring manual execution from an interactive shell.
+
+---
+
+# 21. Final Cloud Evidence
+
+Final cloud-validation artifacts are preserved under:
+
+```text
 final_evidence/
+```
 
-The evidence includes:
-- FINAL_RESULTS.txt
-- SHA256SUMS.txt
-- application_validation.txt
-- benchmark_summary.csv
-- cloud_environment.txt
-- compare.txt
-- machine.txt
-- stage4_cloud_correctness.txt
-The evidence files were uploaded to S3 and independently downloaded again for hash verification.
-### 15. Overall Project Status
+The evidence package contains:
 
-The repository documents the implemented data/HPC and AI components. Person A's data pipeline includes raw-data auditing, normalization, validation, hybrid MPI + OpenMP SAR–AIS matching, result integration, and event enrichment. Person B's AI component includes feature engineering, Tier 1 rules, Tier 2 Isolation Forest, Tier 3 tabular Autoencoder, A–D modality ablation, rule–ML consistency, case-study extraction, consolidated outputs, and visualizations.
+```text
+FINAL_RESULTS.txt
+SHA256SUMS.txt
+application_validation.txt
+benchmark_summary.csv
+cloud_environment.txt
+compare.txt
+machine.txt
+stage4_cloud_correctness.txt
+```
 
-The controlled labelled benchmark remains uncompleted because a compatible labelled benchmark dataset was not available in the supplied project data. The proposal's PySpark/EMR scalability study and Person C's cloud/application deployment should be reported according to their separately verified implementation status; this README does not claim those components are complete merely because they appear in the proposal.
+The evidence was uploaded to S3 and downloaded again for independent hash verification.
 
+The evidence package records:
+
+- cloud environment;
+- Stage 4 correctness;
+- benchmark results;
+- application validation;
+- service status;
+- final project results.
+
+---
+
+# 22. Overall Results
+
+The project produced a complete validated pipeline from data preparation through AI analysis and cloud deployment.
+
+The principal validated outputs are:
+
+| Component | Result |
+|---|---|
+| Stage 4 output | 132,737 rows |
+| Stage 4 cloud reproduction | IDENTICAL |
+| Stage 5 SAR–AIS matches | 132,737 rows |
+| Unique SAR observations | 11,926 |
+| Event links | 119,630 |
+| AI result rows | 68,532 |
+| AI vessels | 17,133 |
+| AIS presence records | 2,342,734 |
+| AIS-presence cells | 1,129,748 |
+| AI vessels with presence | 17,133 |
+| FastAPI | Validated |
+| Streamlit | Validated |
+| Cloud evidence | Preserved in S3 |
+
+---
+
+# 23. What the Project Demonstrates
+
+The project demonstrates an end-to-end workflow combining:
+
+### High-performance computing
+
+Hybrid MPI + OpenMP processing was used for the SAR–AIS matching workload.
+
+### Data engineering
+
+The project performs auditing, normalization, validation, matching, integration, and event enrichment.
+
+### Artificial intelligence
+
+Multiple anomaly-analysis approaches are combined:
+
+- deterministic rules;
+- Isolation Forest;
+- tabular Autoencoder;
+- modality ablation;
+- consistency analysis;
+- case-study inspection.
+
+### Cloud computing
+
+AWS S3 and EC2 provide:
+
+- artifact storage;
+- reproducible execution;
+- application hosting;
+- benchmark infrastructure.
+
+### Application engineering
+
+FastAPI provides programmatic access while Streamlit provides an interactive dashboard.
+
+### Reproducibility
+
+The project preserves:
+
+- validated outputs;
+- cloud comparison results;
+- benchmark logs;
+- environment information;
+- application validation;
+- checksum evidence.
+
+---
+
+# 24. Important Interpretation
+
+The final system should be interpreted as a **research and analytical prototype for maritime anomaly detection**, not as an operational legal-decision system.
+
+An anomaly score means that the observed behavior differs from the patterns learned or defined by the system.
+
+It does not independently establish:
+
+- illegal fishing;
+- unlawful activity;
+- intentional wrongdoing;
+- legal violations;
+- exact vessel trajectories.
+
+Similarly, the dashboard's AIS-presence locations provide spatial context but are not live tracking or continuous trajectory reconstruction.
+
+These limitations are part of the project's scientific interpretation rather than defects that are hidden from the user.
+
+---
+
+# 25. Project Status
+
+The project currently contains the implemented and validated components of the pipeline:
+
+```text
+[✓] Raw data auditing
+[✓] Data normalization
+[✓] Independent dataset validation
+[✓] Hybrid MPI + OpenMP SAR–AIS matching
+[✓] Stage 4 output validation
+[✓] Stage 5 result integration
+[✓] Event enrichment
+[✓] Feature engineering
+[✓] Deterministic anomaly baseline
+[✓] Isolation Forest
+[✓] Tabular Autoencoder
+[✓] Modality ablation
+[✓] Rule–ML consistency analysis
+[✓] Consolidated AI output
+[✓] AWS S3 integration
+[✓] AWS EC2 deployment
+[✓] Cloud Stage 4 correctness validation
+[✓] Cloud benchmark
+[✓] FastAPI deployment
+[✓] Streamlit deployment
+[✓] Application coverage validation
+[✓] Service persistence validation
+[✓] Final cloud evidence preservation
+```
+
+The controlled labelled benchmark remains uncompleted because a compatible labelled benchmark dataset was not available in the supplied project data.
+
+The project therefore reports each component according to its actual validated implementation status rather than presenting proposed future work as completed experimentation.
+
+---
+
+# 26. Conclusion
+
+This project establishes a complete pipeline for scalable maritime anomaly analysis:
+
+```text
+Raw Maritime Data
+        ↓
+Data Auditing
+        ↓
+Normalization
+        ↓
+Independent Validation
+        ↓
+Hybrid MPI + OpenMP Processing
+        ↓
+SAR–AIS Matching
+        ↓
+Event Enrichment
+        ↓
+Behavioral Feature Engineering
+        ↓
+Rule + ML Anomaly Analysis
+        ↓
+Consolidated AI Results
+        ↓
+AWS S3 Preservation
+        ↓
+AWS EC2 Deployment
+        ↓
+FastAPI + Streamlit
+        ↓
+Interactive Vessel-Level Analysis
+        ↓
+AIS-Presence Spatial Context
+```
+
+The resulting system combines **HPC processing, multimodal maritime data analysis, machine learning, cloud computing, and application deployment** into a reproducible research workflow.
+
+The key achievement is not a single anomaly score or model, but the construction and validation of the **complete computational pipeline from raw maritime data to reproducible AI analysis and cloud-based application delivery**.
