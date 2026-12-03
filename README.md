@@ -715,35 +715,6 @@ MPI + OpenMP       API         dashboard
              + AIS-presence cells
              + validation coverage
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 The S3 bucket stores the validated processing outputs, AI outputs, dashboard data, benchmark artifacts, and final cloud-validation evidence.
 
 The EC2 environment was configured with OpenMPI, the required C build tools, Python, and the application virtual environment.
