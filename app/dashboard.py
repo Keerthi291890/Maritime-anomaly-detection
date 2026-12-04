@@ -1,3 +1,4 @@
+
 import json
 from pathlib import Path
 
@@ -6,7 +7,6 @@ import streamlit as st
 
 st.set_page_config(
     page_title="Maritime Anomaly Detection",
-    page_icon="🚢",
     layout="wide",
 )
 
@@ -36,7 +36,7 @@ def load_data():
 
 ai, presence, summary, coverage = load_data()
 
-st.title("🚢 Maritime Anomaly Detection")
+st.title("Maritime Anomaly Detection")
 st.caption(
     "Validated AI anomaly results with aggregated AIS-presence locations"
 )
@@ -51,7 +51,7 @@ c1.metric("AI vessels", f"{coverage['ai_vessels']:,}")
 c2.metric("AI result rows", f"{len(ai):,}")
 c3.metric("AIS-presence cells", f"{len(presence):,}")
 c4.metric(
-    "AIS vessels with presence",
+    "AI vessels with AIS presence",
     f"{coverage['ai_vessels_with_presence']:,}",
 )
 
@@ -65,10 +65,14 @@ st.header("Vessel Overview")
 
 st.write(
     "Each row represents a vessel summarized from its observed AIS-presence "
-    "records. AIS-presence locations are aggregated cells, not live tracking."
+    "records. The table follows the order of the supplied summary dataset; "
+    "it is not presented as an anomaly-score ranking."
 )
 
-# Search
+st.caption(
+    "AIS-presence locations are aggregated cells, not live tracking."
+)
+
 search = st.text_input(
     "Search vessel ID",
     placeholder="Enter a vessel ID...",
@@ -83,7 +87,10 @@ if search:
         .str.contains(search, case=False, na=False)
     ]
 
-st.write(f"Showing {min(len(filtered), 500):,} of {len(filtered):,} matching vessels")
+st.write(
+    f"Showing {min(len(filtered), 500):,} of "
+    f"{len(filtered):,} matching vessels"
+)
 
 st.dataframe(
     filtered.head(500),
@@ -117,7 +124,6 @@ selected_summary = summary[
     summary["vessel_id"].astype(str) == selected_vessel
 ].copy()
 
-# Summary metrics
 if not selected_summary.empty:
     row = selected_summary.iloc[0]
 
@@ -169,7 +175,8 @@ st.subheader("Observed AIS-Presence Locations")
 
 st.caption(
     "The map shows aggregated AIS-presence cells associated with the "
-    "selected vessel. It does not represent a live position or a continuous trajectory."
+    "selected vessel. It does not represent a live position or a "
+    "continuous trajectory."
 )
 
 if not selected_presence.empty:
@@ -201,13 +208,14 @@ if not selected_presence.empty:
             st.info("No valid coordinates available for this vessel.")
     else:
         st.info(
-            "The current AIS-presence data does not contain latitude/longitude columns."
+            "The current AIS-presence data does not contain "
+            "latitude/longitude columns."
         )
 else:
     st.info("No AIS-presence records found for this vessel.")
 
 # ------------------------------------------------------------------
-# Coverage
+# Coverage validation
 # ------------------------------------------------------------------
 
 st.divider()
@@ -226,13 +234,99 @@ coverage_cols[1].metric(
 )
 
 coverage_cols[2].metric(
-    "Vessels without presence",
+    "AI vessels without presence",
     f"{coverage['ai_vessels_without_presence']:,}",
 )
 
-st.success(
-    "All 17,133 AI vessels have corresponding AIS-presence data."
+if (
+    coverage["ai_vessels_without_presence"] == 0
+    and coverage["presence_vessels_not_in_ai"] == 0
+    and coverage["ai_vessels_with_presence"] == coverage["ai_vessels"]
+):
+    st.success(
+        f"Coverage validation passed: all "
+        f"{coverage['ai_vessels']:,} AI vessels have corresponding "
+        "AIS-presence data."
+    )
+else:
+    st.warning(
+        "Coverage validation found a mismatch. "
+        f"{coverage['ai_vessels_without_presence']:,} AI vessels "
+        "have no AIS-presence data, and "
+        f"{coverage['presence_vessels_not_in_ai']:,} presence vessels "
+        "are not present in the AI results."
+    )
+
+with st.expander("Show coverage validation details"):
+    st.json(coverage)
+
+# ------------------------------------------------------------------
+# HPC execution performance
+# ------------------------------------------------------------------
+
+st.divider()
+st.header("HPC Execution Performance")
+
+st.write(
+    "The following measurements are from the AWS hybrid MPI + OpenMP "
+    "Stage 4 benchmark. Each configuration was executed five times."
 )
 
-with st.expander("Show validation details"):
-    st.json(coverage)
+benchmark = pd.DataFrame(
+    [
+        {
+            "MPI ranks": 4,
+            "OpenMP threads per rank": 1,
+            "Total configured threads": 4,
+            "Median execution time (s)": 0.0883,
+        },
+        {
+            "MPI ranks": 4,
+            "OpenMP threads per rank": 2,
+            "Total configured threads": 8,
+            "Median execution time (s)": 0.0767,
+        },
+    ]
+)
+
+st.dataframe(
+    benchmark,
+    use_container_width=True,
+    hide_index=True,
+)
+
+p1, p2, p3 = st.columns(3)
+
+p1.metric("MPI ranks", "4")
+p2.metric("Best measured median", "0.0767 s")
+p3.metric("Measured time ratio", "1.151x")
+
+st.caption(
+    "The 1.151x ratio compares the median time of the 4-rank, "
+    "1-thread-per-rank configuration with the 4-rank, "
+    "2-threads-per-rank configuration."
+)
+
+with st.expander("Benchmark interpretation and hardware details"):
+    st.write(
+        """
+        - Platform: AWS EC2 c7i-flex.large.
+        - Allocated instance capacity: 2 vCPUs.
+        - MPI configurations: 4 ranks.
+        - OpenMP configurations: 1 or 2 threads per MPI rank.
+        - Repetitions: 5 runs per configuration.
+        - Correctness: all 10 benchmark comparisons matched the reference output.
+        """
+    )
+
+    st.warning(
+        "The tested configurations use more MPI ranks and configured "
+        "OpenMP threads than the instance's 2 vCPUs. These measurements "
+        "are therefore a constrained cloud benchmark, not a clean "
+        "strong-scaling or parallel-efficiency study."
+    )
+
+    st.info(
+        "These are total hybrid Stage 4 execution times. "
+        "Separate MPI-only and OpenMP-only timings were not measured."
+    )
